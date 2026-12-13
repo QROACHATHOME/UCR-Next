@@ -311,11 +311,24 @@ public sealed class MappingEngine
 
     // ------------------------------------------------------------------ live view
 
+    private readonly HashSet<object> _liveViewers = new();
+    private volatile bool _liveCapture;
+
     /// <summary>
-    /// When true, every tick records each active binding's input and output value for
-    /// <see cref="GetLiveSnapshot"/>. Off by default (the live view turns it on while it is shown).
+    /// True while anything watches the live values: every tick then records each active binding's
+    /// input and output value for <see cref="GetLiveSnapshot"/>. Off by default.
     /// </summary>
-    public volatile bool LiveCapture;
+    public bool LiveCapture => _liveCapture;
+
+    /// <summary>Starts or stops live capture for one viewer (the live view, the curve editor…). Safe to repeat.</summary>
+    public void SetLiveViewer(object viewer, bool watching)
+    {
+        lock (_liveViewers)
+        {
+            if (watching) _liveViewers.Add(viewer); else _liveViewers.Remove(viewer);
+            _liveCapture = _liveViewers.Count > 0;
+        }
+    }
 
     private ref LiveValue Live(int i)
     {
@@ -617,17 +630,10 @@ public sealed class MappingEngine
                     else pressed = down != s.Invert;
                     v = pressed ? s.ButtonAxisPressed : s.ButtonAxisReleased;
                 }
-                else if (s.Half != AxisHalf.Full)
-                {
-                    v = AxisProcessor.Split(AxisProcessor.Deadzone(raw, s.Deadzone), s.Half);
-                    if (s.Invert) v = -v;
-                    pressed = v >= s.ButtonThreshold;
-                }
                 else
                 {
-                    v = AxisProcessor.Shape(raw, s);
-                    pressed = v >= s.ButtonThreshold;
-                    if (b.Output!.IsTrigger && s.TriggerFullRange && input.Kind == InputKind.Axis) v = (v + 1) / 2;
+                    bool fullRange = b.Output!.IsTrigger && s.TriggerFullRange && input.Kind == InputKind.Axis;
+                    v = AxisProcessor.DirectAxis(raw, s, fullRange, out pressed);
                 }
                 return true;
             }

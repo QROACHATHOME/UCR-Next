@@ -48,6 +48,10 @@ to the input it sends.
 - **Live view.** See what a profile is doing while you use your controls: the virtual Xbox / DualShock 4
   pads with moving sticks and filling triggers, vJoy axis bars, and every active binding as an input bar →
   output bar. An analog control whose output only jumps between two values is flagged *on/off only*.
+- **Response curves you can see and drag.** Click a binding to open its details beside the list: a graph
+  of how the output follows the input (exactly what the engine does), with handles for the deadzone and
+  sensitivity, your own curve points, presets (*Precise*, *Quick*, *S-curve*) and a dot that follows your
+  control live. Each row shows a small picture of its curve.
 - **Arcade panel view.** Import your panel from LED-Next, link each control by pressing it, watch controls light
   up live, and see or edit what each control does in any profile.
 - **Built for cabinets and launchers:**
@@ -88,9 +92,9 @@ the drivers you need (see Requirements):
   take an Xbox slot), **vJoy** devices 1–16 with axes, buttons and **POV hats** (pressing two
   directions gives the diagonal)
 - **Bindings**: any input → any output, with deadzone, anti-deadzone, sensitivity (linear or UCR's
-  curve), invert; analog → button past a threshold; button → axis with pressed/released values;
+  curve) or a **custom response curve**, invert; analog → button past a threshold; button → axis with pressed/released values;
   **Toggle** (press for on, again for off) and **Pulse** (a fixed-length press on each press or release) for buttons
-- **Binding modes** (*Mode* on the binding's second line, *Settings…* for all options):
+- **Binding modes** (*Mode* in the binding details, *More settings…* for all options):
 
   | Mode | What it does | UCR plugin |
   |---|---|---|
@@ -291,6 +295,33 @@ no need for Windows' game controller panel to check a binding:
 
 The engine only records these values while the live view is open.
 
+## Binding details and response curves
+
+Click a binding in the list to see everything about it in the **Binding** tab on the right (the
+**Devices** tab has the detected devices). The list itself stays short: name, input, output and a small
+picture of the response. **Esc** or the **×** closes the details.
+
+- **Input, output and mode** with *Bind…* for the input and any extra inputs the mode needs.
+- **Response graph** (analog inputs): the input runs along the bottom (-100 % … +100 %), the output up the
+  side, and the blue line is exactly what the engine sends. The dashed line is "unchanged".
+  - Drag the **square handle** to set the deadzone (the shaded band).
+  - Drag the **round handle** to change the sensitivity.
+  - **Click the line** to switch to your own curve and add a point there. Drag points to shape it,
+    right-click a point to remove it (up to 12). The curve is smooth and never overshoots your points, and
+    the negative half mirrors the positive one.
+  - **Presets**: *Straight* (back to plain sensitivity 1), *Precise* (slow near the centre, for aiming and
+    steering), *Quick* (strong reaction to small movements), *S-curve*.
+  - A **dot** shows where your control is right now, with the input and output in %. While the profile is
+    active it uses the engine's real output; otherwise it shows the control's position on the curve.
+- **Pedals** (an axis on a trigger with *Full range*): with a custom curve, the curve runs over the whole
+  travel — left = released, right = fully pressed — and the deadzone is the start of the press. Without
+  one, UCR's maths applies (deadzone and sensitivity around the middle of the axis), as in imported profiles.
+- Deadzone, anti-deadzone and sensitivity also have sliders under the graph. Everything else (toggle,
+  pulse, axis splitter, states…) is under **More settings…**.
+
+Custom curves are stored in the profile as `"Curve": [{"X":0,"Y":0}, …]` in the binding's settings; a
+profile without one is unchanged.
+
 ## Arcade panel (View → Arcade panel…, F2)
 
 Your control panel as it really looks, for linking and checking controls at the cabinet:
@@ -449,7 +480,7 @@ By hand:
 1. Plug in your controller; it appears under **Detected devices**.
 2. **+ Binding**, press **A** on the pad, choose **Key: Space** as output.
 3. **+ Binding**, push the left stick fully right, choose **Xbox 360: LeftX** (or a vJoy axis).
-   Raise *Deadzone* (first slider) to about 0.15 if the stick drifts.
+   Click the binding and drag the deadzone handle (or slider) to about 15 % if the stick drifts.
 4. Optional: type `game.exe` under *Only active while these programs are in front*, or use
    *Add running program*.
 5. **Start mapping** and try it. Check the virtual pad in `joy.cpl`.

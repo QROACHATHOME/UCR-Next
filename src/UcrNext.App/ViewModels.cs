@@ -106,6 +106,25 @@ public sealed class BindingVm : Observable
 
     public Binding Model { get; }
     public ProfileVm Owner { get; }
+
+    private int _settingsVersion;
+    private bool _isSelected;
+
+    /// <summary>Goes up on every change, so drawings of the binding (the response curve) know to redraw.</summary>
+    public int SettingsVersion => _settingsVersion;
+
+    /// <summary>The binding shown in the details panel.</summary>
+    public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
+
+    private void Changed()
+    {
+        _settingsVersion++;
+        Raise(nameof(SettingsVersion));
+        foreach (var n in new[] { nameof(ShowCurve), nameof(CurveName), nameof(CurveCaption), nameof(RowSummary), nameof(ShowSensitivity),
+                                  nameof(ShowLinearSensitivity), nameof(ShowUcrSensitivity), nameof(ShowButtonOptions), nameof(UsesFullRange), nameof(ShowsTriggerRange) })
+            Raise(n);
+        _changed(this);
+    }
     public IReadOnlyList<OutputOption> Outputs
     {
         get
@@ -120,13 +139,13 @@ public sealed class BindingVm : Observable
     public string Name
     {
         get => Model.Name;
-        set { if (Model.Name == value) return; Model.Name = value; Raise(); _changed(this); }
+        set { if (Model.Name == value) return; Model.Name = value; Raise(); Changed(); }
     }
 
     public bool Enabled
     {
         get => Model.Enabled;
-        set { if (Model.Enabled == value) return; Model.Enabled = value; Raise(); _changed(this); }
+        set { if (Model.Enabled == value) return; Model.Enabled = value; Raise(); Changed(); }
     }
 
     /// <summary>The input as bound, with your name for its device in front ("P1 stick · Button 3").</summary>
@@ -160,7 +179,7 @@ public sealed class BindingVm : Observable
         if (!IsBlockable) Model.Block = false;
         NotifyDevice(); Raise(nameof(Name)); Raise(nameof(IsAnalogInput)); Raise(nameof(IsBlockable)); Raise(nameof(Block));
         Raise(nameof(CanUseFullRange)); Raise(nameof(ShowBlockHint));
-        _changed(this);
+        Changed();
         Owner.RequestRebuild(); // group summaries list the devices used
     }
 
@@ -175,7 +194,7 @@ public sealed class BindingVm : Observable
             var id = value?.Model?.Id;
             if (Model.GroupId == id) return;
             Model.GroupId = id;
-            _changed(this);
+            Changed();
             Owner.RequestRebuild(); // deferred: moving the row while its combo box is still handling the click
         }
     }
@@ -198,7 +217,7 @@ public sealed class BindingVm : Observable
     public OutputOption? SelectedOutput
     {
         get => Model.Output is null ? null : Outputs.FirstOrDefault(o => o.Ref.Equals(Model.Output));
-        set { Model.Output = value?.Ref; Raise(); Raise(nameof(CanUseFullRange)); _changed(this); }
+        set { Model.Output = value?.Ref; Raise(); Raise(nameof(CanUseFullRange)); Changed(); }
     }
 
     // ---- Modes and extra inputs ----
@@ -216,7 +235,7 @@ public sealed class BindingVm : Observable
             while (Model.ExtraInputs.Count < need) Model.ExtraInputs.Add(null);
             if (Model.ExtraInputs.Count > need) Model.ExtraInputs.RemoveRange(need, Model.ExtraInputs.Count - need);
             Raise(); Raise(nameof(Extras)); Raise(nameof(ModeHint)); Raise(nameof(InputText)); Raise(nameof(NeedsOutput));
-            _changed(this);
+            Changed();
         }
     }
 
@@ -262,15 +281,16 @@ public sealed class BindingVm : Observable
         while (Model.ExtraInputs.Count <= index) Model.ExtraInputs.Add(null);
         Model.ExtraInputs[index] = input;
         Raise(nameof(Extras));
-        _changed(this);
+        Changed();
     }
 
     /// <summary>Call after the settings dialog changed Model.Settings directly.</summary>
     public void SettingsEdited()
     {
         Raise(nameof(Deadzone)); Raise(nameof(Sensitivity)); Raise(nameof(Invert)); Raise(nameof(TriggerFullRange));
+        Raise(nameof(AntiDeadzone)); Raise(nameof(NonLinearSensitivity)); Raise(nameof(HasCurve));
         Raise(nameof(HasConditions)); Raise(nameof(ConditionsText)); Raise(nameof(ModeHint));
-        _changed(this);
+        Changed();
     }
 
     /// <summary>A stick/pedal axis driving a trigger can use its whole travel.</summary>
@@ -279,31 +299,117 @@ public sealed class BindingVm : Observable
     public bool TriggerFullRange
     {
         get => Model.Settings.TriggerFullRange;
-        set { Model.Settings.TriggerFullRange = value; Raise(); _changed(this); }
+        set { Model.Settings.TriggerFullRange = value; Raise(); Changed(); }
     }
 
     public double Deadzone
     {
         get => Model.Settings.Deadzone;
-        set { Model.Settings.Deadzone = Math.Round(value, 2); Raise(); _changed(this); }
+        set { Model.Settings.Deadzone = Math.Round(value, 2); Raise(); Changed(); }
     }
 
     public double Sensitivity
     {
         get => Model.Settings.Sensitivity;
-        set { Model.Settings.Sensitivity = Math.Round(value, 2); Raise(); _changed(this); }
+        set { Model.Settings.Sensitivity = Math.Round(value, 2); Raise(); Changed(); }
     }
 
     public bool Invert
     {
         get => Model.Settings.Invert;
-        set { Model.Settings.Invert = value; Raise(); _changed(this); }
+        set { Model.Settings.Invert = value; Raise(); Changed(); }
     }
 
     public bool Block
     {
         get => Model.Block;
-        set { Model.Block = value; Raise(); _changed(this); }
+        set { Model.Block = value; Raise(); Changed(); }
+    }
+
+    // ---- Response curve ----
+
+    private static readonly BindingMode[] CurveModes =
+        { BindingMode.Direct, BindingMode.StickPair, BindingMode.StickTrim, BindingMode.Increment, BindingMode.AxisMerger, BindingMode.AxisToDelta };
+
+    /// <summary>An analog input in a mode where deadzone and sensitivity (or a curve) shape it.</summary>
+    public bool ShowCurve => IsAnalogInput && CurveModes.Contains(Model.Mode);
+
+    /// <summary>The graph shows 0..100 % output (a trigger).</summary>
+    public bool ShowsTriggerRange => Model.Output?.IsTrigger == true && Model.Mode is BindingMode.Direct or BindingMode.AxisMerger;
+
+    /// <summary>The whole axis travel drives the trigger (pedals).</summary>
+    public bool UsesFullRange => ShowsTriggerRange && Model.Settings.TriggerFullRange &&
+        (Model.Mode == BindingMode.AxisMerger || Model.Input?.Kind == InputKind.Axis);
+
+    /// <summary>"Straight", "Precise", "Custom curve", "Sensitivity 1.5×"…</summary>
+    public string CurveName => CurvePresets.Describe(Model.Settings);
+
+    public string CurveCaption => Model.Mode switch
+    {
+        BindingMode.Increment => "How fast the output moves for each stick position.",
+        BindingMode.AxisToDelta => "How fast the mouse moves for each stick position.",
+        BindingMode.StickPair or BindingMode.StickTrim => "Response of each axis of the stick.",
+        BindingMode.AxisMerger => "Response of the combined axis.",
+        _ when Model.Settings.Half != AxisHalf.Full => "Axis splitter in use — set the deadzone with the slider below.",
+        _ when UsesFullRange && HasCurve => "Pedal curve: left = released, right = fully pressed; the deadzone is the start of the press. Drag the points; click the line to add one, right-click to remove.",
+        _ => "Drag the round handle to change how strongly it reacts, the square one for the deadzone. Click the line to add points for your own curve; right-click a point to remove it.",
+    };
+
+    public bool HasCurve => AxisProcessor.HasCurve(Model.Settings);
+    public bool ShowSensitivity => ShowCurve && !HasCurve;
+    public bool ShowLinearSensitivity => ShowSensitivity && !Model.Settings.NonLinearSensitivity;
+    public bool ShowUcrSensitivity => ShowSensitivity && Model.Settings.NonLinearSensitivity;
+    public bool ShowButtonOptions => Model.Input is not null && !IsAnalogInput;
+
+    /// <summary>One short line for the list row: mode, response, invert, states.</summary>
+    public string RowSummary
+    {
+        get
+        {
+            var parts = new List<string>();
+            var s = Model.Settings;
+            if (Model.Mode != BindingMode.Direct) parts.Add(System.Text.RegularExpressions.Regex.Replace(Model.Mode.ToString(), "(?<=[a-z])([A-Z])", " $1"));
+            if (ShowCurve)
+            {
+                parts.Add(CurveName);
+                if (s.Deadzone > 0) parts.Add($"deadzone {s.Deadzone:P0}");
+            }
+            else if (Model.Mode == BindingMode.Direct && Model.Input?.Kind == InputKind.Button)
+            {
+                if (s.Toggle) parts.Add("toggle");
+                if (s.PulseMs > 0) parts.Add($"pulse {s.PulseMs} ms");
+            }
+            if (s.Invert) parts.Add("inverted");
+            if (UsesFullRange) parts.Add("full range");
+            if (Model.Conditions.Count > 0) parts.Add("only while " + StateCondition.Format(Model.Conditions));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public double AntiDeadzone
+    {
+        get => Model.Settings.AntiDeadzone;
+        set { Model.Settings.AntiDeadzone = Math.Round(Math.Clamp(value, 0, 0.9), 2); Raise(); Changed(); }
+    }
+
+    public bool NonLinearSensitivity
+    {
+        get => Model.Settings.NonLinearSensitivity;
+        set { Model.Settings.NonLinearSensitivity = value; Raise(); Changed(); }
+    }
+
+    public void ApplyPreset(CurvePresets.Preset preset)
+    {
+        CurvePresets.Apply(Model.Settings, preset);
+        ResponseEdited();
+    }
+
+    /// <summary>Call after the curve editor changed the settings directly.</summary>
+    public void ResponseEdited()
+    {
+        Raise(nameof(Deadzone)); Raise(nameof(Sensitivity)); Raise(nameof(AntiDeadzone));
+        Raise(nameof(NonLinearSensitivity)); Raise(nameof(HasCurve));
+        Changed();
     }
 }
 
@@ -786,7 +892,37 @@ public sealed class MainViewModel : Observable
     public string HiddenDevicesText => $"Show hidden devices ({HiddenDeviceCount})";
     public bool AnyHiddenDevices => HiddenDeviceCount > 0 || ShowHiddenDevices;
 
-    public ProfileVm? Selected { get => _selected; set => Set(ref _selected, value); }
+    public ProfileVm? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (!Set(ref _selected, value)) return;
+            // Keep the same binding selected when the profile list is rebuilt (undo, reload).
+            SelectedBinding = _selectedBindingId is { } id ? value?.Bindings.FirstOrDefault(b => b.Model.Id == id) : null;
+        }
+    }
+
+    private BindingVm? _selectedBinding;
+    private Guid? _selectedBindingId;
+
+    /// <summary>The binding shown in the details panel (null = none).</summary>
+    public BindingVm? SelectedBinding
+    {
+        get => _selectedBinding;
+        set
+        {
+            if (ReferenceEquals(_selectedBinding, value)) return;
+            if (_selectedBinding is not null) _selectedBinding.IsSelected = false;
+            _selectedBinding = value;
+            if (value is not null) { value.IsSelected = true; _selectedBindingId = value.Model.Id; }
+            else _selectedBindingId = null;
+            Raise(); Raise(nameof(HasSelectedBinding)); Raise(nameof(NoSelectedBinding));
+        }
+    }
+
+    public bool HasSelectedBinding => _selectedBinding is not null;
+    public bool NoSelectedBinding => _selectedBinding is null;
     public string Status { get => _status; set => Set(ref _status, value); }
     public string PadStatus => _s.Pad.Status;
     /// <summary>"Active: Default, Racing · Foreground: game.exe"</summary>
@@ -836,6 +972,7 @@ public sealed class MainViewModel : Observable
 
     private void OnProfileChanged(ProfileVm vm)
     {
+        if (_selectedBinding is { } sel && !sel.Owner.Bindings.Contains(sel)) SelectedBinding = null; // deleted or moved
         _changeTimer.Stop();
         _changeTimer.Start();
         HasUnsavedChanges = true; // confirmed (or cleared, if undone by hand) when the change is committed

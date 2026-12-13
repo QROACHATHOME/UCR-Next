@@ -94,7 +94,7 @@ public sealed class LiveWindow : Window
 
     private void SetRunning(bool on)
     {
-        _vm.Services.Engine.LiveCapture = on;
+        _vm.Services.Engine.SetLiveViewer(this, on);
         if (on) { _timer.Start(); Update(); }
         else _timer.Stop();
     }

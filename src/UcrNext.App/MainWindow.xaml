@@ -148,7 +148,7 @@
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="*" MinWidth="420" />
                 <ColumnDefinition Width="8" />
-                <ColumnDefinition Width="300" MinWidth="180" />
+                <ColumnDefinition Width="340" MinWidth="290" />
             </Grid.ColumnDefinitions>
 
             <!-- Profiles -->
@@ -393,12 +393,12 @@
                     <Grid DockPanel.Dock="Top" Margin="14,0,26,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="40" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="4*" />
-                            <ColumnDefinition Width="3*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="3*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="72" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Grid.Column="1" Text="Name" Style="{StaticResource Faint}" />
                         <TextBlock Grid.Column="2" Text="Input (press Bind…)" Style="{StaticResource Faint}" />
                         <TextBlock Grid.Column="3" Text="Output" Style="{StaticResource Faint}" />
-                        <TextBlock Grid.Column="4" Text="Deadzone / Sensitivity / Options" Style="{StaticResource Faint}" />
+                        <TextBlock Grid.Column="4" Text="Response" Style="{StaticResource Faint}" />
                     </Grid>
 
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="4,12" FontSize="13"
@@ -466,7 +466,7 @@
                                                     <ItemsControl.LayoutTransform><ScaleTransform /></ItemsControl.LayoutTransform>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate DataType="{x:Type local:BindingVm}">
-                                                            <Border Style="{StaticResource Row}" Padding="6,5">
+                                                            <Border Style="{StaticResource Row}" Padding="6,5" PreviewMouseLeftButtonDown="BindingRow_MouseDown" Cursor="Hand">
                                                                 <Border.RenderTransform><TranslateTransform /></Border.RenderTransform>
                                                                 <Border.Triggers>
                                                                     <EventTrigger RoutedEvent="Border.Loaded">
@@ -480,104 +480,46 @@
                                                                         </BeginStoryboard>
                                                                     </EventTrigger>
                                                                 </Border.Triggers>
-                                                                <StackPanel>
-                                                                    <Grid>
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="40" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="4*" />
-                                                                            <ColumnDefinition Width="3*" /><ColumnDefinition Width="170" /><ColumnDefinition Width="72" />
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <CheckBox Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0,0,0" Padding="0" IsChecked="{Binding Enabled}" ToolTip="Binding enabled" MinWidth="0" />
-                                                                        <TextBox Grid.Column="1" Margin="2" VerticalContentAlignment="Center"
-                                                                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
-                                                                        <DockPanel Grid.Column="2" Margin="2">
-                                                                            <Button DockPanel.Dock="Right" Content="Bind…" Click="BindInput_Click" />
-                                                                            <Border DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="4" ClipToBounds="True" Margin="2,0,2,0"
-                                                                                    VerticalAlignment="Center" ToolTip="{Binding DeviceToolTip}"
-                                                                                    Background="{DynamicResource ControlFillColorDefaultBrush}">
-                                                                                <Grid>
-                                                                                    <Image Source="{Binding DeviceImage}" Stretch="UniformToFill"
-                                                                                           Visibility="{Binding HasDeviceImage, Converter={StaticResource BoolToVis}}" />
-                                                                                    <ui:SymbolIcon Symbol="{Binding DeviceIcon}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                                                                                                   Visibility="{Binding HasDeviceIcon, Converter={StaticResource BoolToVis}}" />
-                                                                                </Grid>
-                                                                            </Border>
-                                                                            <TextBlock VerticalAlignment="Center" Margin="4,0" Text="{Binding InputText}" TextTrimming="CharacterEllipsis"
-                                                                                       ToolTip="{Binding InputText}" />
-                                                                        </DockPanel>
-                                                                        <ComboBox Grid.Column="3" Margin="2" ItemsSource="{Binding Outputs}"
-                                                                                  SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Display"
-                                                                                  IsTextSearchEnabled="True" TextSearch.TextPath="Display"
-                                                                                  Visibility="{Binding NeedsOutput, Converter={StaticResource BoolToVis}}" />
-                                                                        <StackPanel Grid.Column="4" Margin="4,0,2,0" VerticalAlignment="Center">
-                                                                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsAnalogInput, Converter={StaticResource BoolToVis}}">
-                                                                                <Slider Width="78" Minimum="0" Maximum="0.9" Value="{Binding Deadzone}"
-                                                                                        ToolTip="{Binding Deadzone}" TickFrequency="0.05" IsSnapToTickEnabled="True" />
-                                                                                <Slider Width="78" Margin="6,0,0,0" Minimum="0.1" Maximum="3" Value="{Binding Sensitivity}"
-                                                                                        ToolTip="{Binding Sensitivity}" TickFrequency="0.05" IsSnapToTickEnabled="True" />
-                                                                            </StackPanel>
-                                                                            <WrapPanel>
-                                                                                <CheckBox Content="Invert" IsChecked="{Binding Invert}" Margin="0,0,8,0" MinWidth="0" />
-                                                                                <CheckBox Content="Block" IsChecked="{Binding Block}" MinWidth="0"
-                                                                                          Visibility="{Binding IsBlockable, Converter={StaticResource BoolToVis}}"
-                                                                                          ToolTip="While mapping is on, the original key/button does not reach other programs." />
-                                                                                <TextBlock Text="can't block" Style="{StaticResource Faint}" FontStyle="Italic" VerticalAlignment="Center"
-                                                                                           Visibility="{Binding ShowBlockHint, Converter={StaticResource BoolToVis}}"
-                                                                                           ToolTip="This key is bound to one specific keyboard/mouse through Raw Input, which can only watch input. To block it: bind it from 'any keyboard' (blocks it on all keyboards), or turn on Settings → Use Interception driver and bind it again (blocks it on that keyboard only)." />
-                                                                                <CheckBox Content="Full range" IsChecked="{Binding TriggerFullRange}" MinWidth="0"
-                                                                                          Visibility="{Binding CanUseFullRange, Converter={StaticResource BoolToVis}}"
-                                                                                          ToolTip="Use the whole axis travel for the trigger (pedals): fully released = 0%, fully pressed = 100%." />
-                                                                            </WrapPanel>
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon MoreHorizontal24}" Click="BindingMenu_Click" AutomationProperties.Name="Copy, duplicate, move to group" ToolTip="Copy, duplicate, move to group" />
-                                                                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Delete24}" Click="DeleteBinding_Click" AutomationProperties.Name="Delete binding" ToolTip="Delete binding" />
-                                                                        </StackPanel>
-                                                                    </Grid>
-                                                                    <!-- Second line: mode, extra inputs, settings, group -->
-                                                                    <WrapPanel Margin="42,4,0,0">
-                                                                        <TextBlock Text="Mode" VerticalAlignment="Center" Style="{StaticResource Muted}" Margin="0,0,6,0" />
-                                                                        <ComboBox MinWidth="140" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Margin="0,0,8,0" />
-                                                                        <ItemsControl ItemsSource="{Binding Extras}">
-                                                                            <ItemsControl.ItemsPanel>
-                                                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
-                                                                            </ItemsControl.ItemsPanel>
-                                                                            <ItemsControl.ItemTemplate>
-                                                                                <DataTemplate>
-                                                                                    <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
-                                                                                        <TextBlock VerticalAlignment="Center" Style="{StaticResource Muted}">
-                                                                                            <Run Text="{Binding Name, Mode=OneWay}" /><Run Text=": " />
-                                                                                        </TextBlock>
-                                                                                        <TextBlock VerticalAlignment="Center" MaxWidth="180" TextTrimming="CharacterEllipsis"
-                                                                                                   Text="{Binding Text, Mode=OneWay}" ToolTip="{Binding Text, Mode=OneWay}" />
-                                                                                        <Button Content="Bind…" Click="BindExtra_Click" />
-                                                                                    </StackPanel>
-                                                                                </DataTemplate>
-                                                                            </ItemsControl.ItemTemplate>
-                                                                        </ItemsControl>
-                                                                        <ui:Button Icon="{ui:SymbolIcon Settings24}" Content="Settings" Click="BindingSettings_Click" ToolTip="All settings for this binding's mode" />
-                                                                        <Border Visibility="{Binding HasConditions, Converter={StaticResource BoolToVis}}" CornerRadius="9" Padding="8,2" Margin="8,0,0,0"
-                                                                                VerticalAlignment="Center" Background="{DynamicResource ControlFillColorDefaultBrush}"
-                                                                                ToolTip="This binding only works while these states are on (! = while off). Change it in Settings.">
-                                                                            <StackPanel Orientation="Horizontal">
-                                                                                <ui:SymbolIcon Symbol="Filter24" FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center" />
-                                                                                <TextBlock Text="{Binding ConditionsText}" FontSize="12" VerticalAlignment="Center" />
-                                                                            </StackPanel>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="40" /><ColumnDefinition Width="2*" /><ColumnDefinition Width="4*" />
+                                                                        <ColumnDefinition Width="3*" /><ColumnDefinition Width="150" /><ColumnDefinition Width="72" />
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <CheckBox Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0,0,0" Padding="0" IsChecked="{Binding Enabled}" ToolTip="Binding enabled" MinWidth="0" />
+                                                                    <TextBox Grid.Column="1" Margin="2" VerticalContentAlignment="Center"
+                                                                             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                                                    <DockPanel Grid.Column="2" Margin="2">
+                                                                        <Button DockPanel.Dock="Right" Content="Bind…" Click="BindInput_Click" />
+                                                                        <Border DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="4" ClipToBounds="True" Margin="2,0,2,0"
+                                                                                VerticalAlignment="Center" ToolTip="{Binding DeviceToolTip}"
+                                                                                Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                                                            <Grid>
+                                                                                <Image Source="{Binding DeviceImage}" Stretch="UniformToFill"
+                                                                                       Visibility="{Binding HasDeviceImage, Converter={StaticResource BoolToVis}}" />
+                                                                                <ui:SymbolIcon Symbol="{Binding DeviceIcon}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                                               Visibility="{Binding HasDeviceIcon, Converter={StaticResource BoolToVis}}" />
+                                                                            </Grid>
                                                                         </Border>
-                                                                        <TextBlock Text="Group" VerticalAlignment="Center" Style="{StaticResource Muted}" Margin="12,0,6,0" />
-                                                                        <ComboBox MinWidth="150" ItemsSource="{Binding Owner.GroupChoices}" SelectedItem="{Binding Group}" ToolTip="Move this binding to another group">
-                                                                            <ComboBox.ItemTemplate>
-                                                                                <DataTemplate DataType="{x:Type local:GroupVm}">
-                                                                                    <StackPanel Orientation="Horizontal">
-                                                                                        <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,8,0" VerticalAlignment="Center" />
-                                                                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-                                                                                    </StackPanel>
-                                                                                </DataTemplate>
-                                                                            </ComboBox.ItemTemplate>
-                                                                        </ComboBox>
-                                                                        <TextBlock Text="{Binding ModeHint}" VerticalAlignment="Center" Style="{StaticResource Faint}" Margin="10,0,0,0" />
-                                                                    </WrapPanel>
-                                                                </StackPanel>
+                                                                        <TextBlock VerticalAlignment="Center" Margin="4,0" Text="{Binding InputText}" TextTrimming="CharacterEllipsis"
+                                                                                   ToolTip="{Binding InputText}" />
+                                                                    </DockPanel>
+                                                                    <ComboBox Grid.Column="3" Margin="2" ItemsSource="{Binding Outputs}"
+                                                                              SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Display"
+                                                                              IsTextSearchEnabled="True" TextSearch.TextPath="Display"
+                                                                              Visibility="{Binding NeedsOutput, Converter={StaticResource BoolToVis}}" />
+                                                                    <DockPanel Grid.Column="4" Margin="6,0,2,0" VerticalAlignment="Center" ToolTip="{Binding RowSummary}">
+                                                                        <local:CurveEditor DockPanel.Dock="Left" IsThumbnail="True" Width="40" Height="28" Margin="0,0,6,0"
+                                                                                           Target="{Binding}" Version="{Binding SettingsVersion}"
+                                                                                           Visibility="{Binding ShowCurve, Converter={StaticResource BoolToVis}}" />
+                                                                        <TextBlock Text="{Binding RowSummary}" VerticalAlignment="Center" TextWrapping="Wrap" MaxHeight="34"
+                                                                                   TextTrimming="CharacterEllipsis" FontSize="12" Style="{StaticResource Muted}" />
+                                                                    </DockPanel>
+                                                                    <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                                        <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon MoreHorizontal24}" Click="BindingMenu_Click" AutomationProperties.Name="Copy, duplicate, move to group" ToolTip="Copy, duplicate, move to group" />
+                                                                        <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Delete24}" Click="DeleteBinding_Click" AutomationProperties.Name="Delete binding" ToolTip="Delete binding" />
+                                                                    </StackPanel>
+                                                                </Grid>
                                                             </Border>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
@@ -594,10 +536,150 @@
 
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="Transparent" />
 
-            <!-- Devices -->
-            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="8">
+            <!-- Binding details / devices -->
+            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="6">
+                <TabControl x:Name="SideTabs" Background="Transparent" BorderThickness="0" Padding="0,6,0,0">
+                <TabItem Header="Binding">
+                <Grid>
+                    <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="6,12" FontSize="13"
+                               Visibility="{Binding NoSelectedBinding, Converter={StaticResource BoolToVis}}"
+                               Text="Click a binding to see all its details here: its input and output, how strongly it reacts (with a graph you can drag), and the rest of its settings." />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding SelectedBinding}"
+                                  Visibility="{Binding DataContext.HasSelectedBinding, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                        <StackPanel Margin="4,0,16,8">
+                            <DockPanel Margin="0,0,0,8">
+                                <CheckBox DockPanel.Dock="Left" IsChecked="{Binding Enabled}" ToolTip="Binding enabled" MinWidth="0" Margin="0,0,4,0" />
+                                <ui:Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Dismiss24}" Click="CloseDetails_Click"
+                                           AutomationProperties.Name="Close details" ToolTip="Close (Esc)" />
+                                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontWeight="SemiBold" FontSize="15" />
+                            </DockPanel>
+
+                            <TextBlock Text="Input" Style="{StaticResource Faint}" />
+                            <DockPanel Margin="0,2,0,4">
+                                <Button DockPanel.Dock="Right" Content="Bind…" Click="BindInput_Click" />
+                                <Border DockPanel.Dock="Left" Width="30" Height="30" CornerRadius="4" ClipToBounds="True" Margin="0,0,6,0"
+                                        VerticalAlignment="Center" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                                    <Grid>
+                                        <Image Source="{Binding DeviceImage}" Stretch="UniformToFill" Visibility="{Binding HasDeviceImage, Converter={StaticResource BoolToVis}}" />
+                                        <ui:SymbolIcon Symbol="{Binding DeviceIcon}" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="{Binding HasDeviceIcon, Converter={StaticResource BoolToVis}}" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding InputText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            </DockPanel>
+                            <ItemsControl ItemsSource="{Binding Extras}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="0,2">
+                                            <Button DockPanel.Dock="Right" Content="Bind…" Click="BindExtra_Click" />
+                                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+                                                <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" /><Run Text=": " /><Run Text="{Binding Text, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel Visibility="{Binding NeedsOutput, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                <TextBlock Text="Output" Style="{StaticResource Faint}" />
+                                <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Outputs}" SelectedItem="{Binding SelectedOutput}" DisplayMemberPath="Display"
+                                          IsTextSearchEnabled="True" TextSearch.TextPath="Display" />
+                            </StackPanel>
+
+                            <TextBlock Text="Mode" Style="{StaticResource Faint}" Margin="0,8,0,0" />
+                            <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" />
+                            <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0" />
+
+                            <!-- Response curve -->
+                            <StackPanel Visibility="{Binding ShowCurve, Converter={StaticResource BoolToVis}}" Margin="0,12,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding CurveName}" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="Response" Style="{StaticResource Faint}" />
+                                </DockPanel>
+                                <local:CurveEditor x:Name="DetailsCurve" Height="250" Margin="0,4,0,0"
+                                                   Target="{Binding}" Version="{Binding SettingsVersion}" />
+                                <TextBlock Text="{Binding CurveCaption}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,4,0,6" />
+                                <ItemsControl x:Name="PresetList">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Content="{Binding Name}" ToolTip="{Binding Description}" Click="Preset_Click" Margin="0,0,6,6" Padding="10,4" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition /><ColumnDefinition Width="44" /></Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition /><RowDefinition /><RowDefinition /></Grid.RowDefinitions>
+                                    <TextBlock Text="Deadzone" VerticalAlignment="Center" ToolTip="Travel around the centre that is ignored" />
+                                    <Slider Grid.Column="1" Minimum="0" Maximum="0.9" Value="{Binding Deadzone}" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Deadzone, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Row="1" Text="Anti-deadzone" VerticalAlignment="Center" ToolTip="Smallest output once you leave the deadzone (gets past a game's own deadzone)" />
+                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="0.9" Value="{Binding AntiDeadzone}" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AntiDeadzone, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Row="2" Text="Sensitivity" VerticalAlignment="Center" Visibility="{Binding ShowSensitivity, Converter={StaticResource BoolToVis}}" />
+                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="0.1" Maximum="3" Value="{Binding Sensitivity}" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                            Visibility="{Binding ShowLinearSensitivity, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Sensitivity, StringFormat={}{0:0.##}×}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                               Visibility="{Binding ShowLinearSensitivity, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding Sensitivity, StringFormat=UCR curve {0:0.##} (drag the handle)}" VerticalAlignment="Center"
+                                               Style="{StaticResource Muted}" Visibility="{Binding ShowUcrSensitivity, Converter={StaticResource BoolToVis}}" />
+                                </Grid>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <CheckBox Content="Invert" IsChecked="{Binding Invert}" Margin="0,0,12,0" MinWidth="0" />
+                                    <CheckBox Content="Full range" IsChecked="{Binding TriggerFullRange}" MinWidth="0" Margin="0,0,12,0"
+                                              Visibility="{Binding CanUseFullRange, Converter={StaticResource BoolToVis}}"
+                                              ToolTip="Use the whole axis travel for the trigger (pedals): fully released = 0%, fully pressed = 100%." />
+                                    <CheckBox Content="UCR curve" IsChecked="{Binding NonLinearSensitivity}" MinWidth="0"
+                                              Visibility="{Binding ShowSensitivity, Converter={StaticResource BoolToVis}}"
+                                              ToolTip="UCR's non-linear sensitivity instead of a plain multiplier" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Buttons and keys -->
+                            <WrapPanel Margin="0,10,0,0" Visibility="{Binding ShowButtonOptions, Converter={StaticResource BoolToVis}}">
+                                <CheckBox Content="Invert" IsChecked="{Binding Invert}" Margin="0,0,12,0" MinWidth="0" />
+                            </WrapPanel>
+                            <WrapPanel Margin="0,4,0,0">
+                                <CheckBox Content="Block the original" IsChecked="{Binding Block}" MinWidth="0"
+                                          Visibility="{Binding IsBlockable, Converter={StaticResource BoolToVis}}"
+                                          ToolTip="While mapping is on, the original key/button does not reach other programs." />
+                                <TextBlock Text="This key can't be blocked (bound to one keyboard through Raw Input)." Style="{StaticResource Faint}" TextWrapping="Wrap"
+                                           Visibility="{Binding ShowBlockHint, Converter={StaticResource BoolToVis}}"
+                                           ToolTip="To block it: bind it from 'any keyboard' (blocks it on all keyboards), or turn on Settings → Use Interception driver and bind it again (blocks it on that keyboard only)." />
+                            </WrapPanel>
+
+                            <TextBlock Text="Group" Style="{StaticResource Faint}" Margin="0,10,0,0" />
+                            <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Owner.GroupChoices}" SelectedItem="{Binding Group}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:GroupVm}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+
+                            <Border Visibility="{Binding HasConditions, Converter={StaticResource BoolToVis}}" CornerRadius="9" Padding="8,2" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left" Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    ToolTip="This binding only works while these states are on (! = while off). Change it in More settings.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Filter24" FontSize="12" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ConditionsText}" FontSize="12" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <ui:Button Icon="{ui:SymbolIcon Settings24}" Content="More settings…" Click="BindingSettings_Click" Margin="0,12,0,0"
+                                       ToolTip="Every setting for this binding's mode: toggle, pulse, states, splitter…" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+                </TabItem>
+                <TabItem Header="Devices">
                 <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="Detected devices" Style="{StaticResource SectionTitle}" Margin="2,0,0,2" />
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="2,0,2,6"
                                Text="Press something on a device and it lights up. Double-click to name it, add notes or a picture." />
                     <StackPanel DockPanel.Dock="Bottom" Margin="2,6,2,0">
@@ -669,6 +751,8 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl></ScrollViewer>
                 </DockPanel>
+                </TabItem>
+                </TabControl>
             </Border>
         </Grid>
     </DockPanel>

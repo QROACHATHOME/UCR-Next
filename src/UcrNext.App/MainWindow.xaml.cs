@@ -28,7 +28,24 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.F2) { ShowPanel(); e.Handled = true; }
             else if (e.Key == Key.F3) { ShowLive(); e.Handled = true; }
+            else if (e.Key == Key.Escape && _vm.SelectedBinding is not null && !IsDropDownOpen(e.OriginalSource as DependencyObject))
+            {
+                _vm.SelectedBinding = null;
+                e.Handled = true;
+            }
         };
+        PresetList.ItemsSource = CurvePresets.All;
+        _detailsTimer = new System.Windows.Threading.DispatcherTimer(TimeSpan.FromMilliseconds(33),
+            System.Windows.Threading.DispatcherPriority.Render, (_, _) => UpdateDetailsLive(), Dispatcher);
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != nameof(MainViewModel.SelectedBinding)) return;
+            if (vm.SelectedBinding is not null) SideTabs.SelectedIndex = 0;
+            UpdateDetailsTimer();
+        };
+        IsVisibleChanged += (_, _) => UpdateDetailsTimer();
+        StateChanged += (_, _) => UpdateDetailsTimer();
+        Closed += (_, _) => { _detailsTimer.Stop(); _vm.Services.Engine.SetLiveViewer(this, false); };
         vm.ProfilesActivated += OnProfilesActivated;
         _bannerTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); ActivationBanner.Visibility = Visibility.Collapsed; };
@@ -136,6 +153,57 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _bannerTimer;
 
     private void Live_Click(object sender, RoutedEventArgs e) => ShowLive();
+
+    // ------------------------------------------------------------------ binding details panel
+
+    private readonly System.Windows.Threading.DispatcherTimer _detailsTimer;
+
+    private static bool IsDropDownOpen(DependencyObject? d)
+    {
+        for (; d is not null; d = d is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d is ComboBox { IsDropDownOpen: true }) return true;
+        return false;
+    }
+
+    private void BindingRow_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is BindingVm b) _vm.SelectedBinding = b;
+    }
+
+    private void CloseDetails_Click(object sender, RoutedEventArgs e) => _vm.SelectedBinding = null;
+
+    private void Preset_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is CurvePresets.Preset p) _vm.SelectedBinding?.ApplyPreset(p);
+    }
+
+    /// <summary>The curve's live dot runs only while a binding with a curve is shown.</summary>
+    private void UpdateDetailsTimer()
+    {
+        bool on = IsVisible && WindowState != WindowState.Minimized && _vm.SelectedBinding is not null;
+        _vm.Services.Engine.SetLiveViewer(this, on);
+        if (on) _detailsTimer.Start();
+        else { _detailsTimer.Stop(); DetailsCurve.SetLive(null, null); }
+    }
+
+    private void UpdateDetailsLive()
+    {
+        if (_vm.SelectedBinding is not { ShowCurve: true } b || b.Model.Input is not { } input)
+        {
+            DetailsCurve.SetLive(null, null);
+            return;
+        }
+        // The engine's own values while the binding is active; otherwise just the control's position.
+        var row = _vm.Services.Engine.GetLiveSnapshot().Bindings.FirstOrDefault(r => r.BindingId == b.Model.Id && r.Valid);
+        if (row is not null)
+        {
+            DetailsCurve.SetLive(row.InputValue, b.Model.Mode == BindingMode.Direct ? row.OutputValue : null);
+            return;
+        }
+        var resolved = input.Slot is { } n && _vm.Services.Engine.SlotAssignments.TryGetValue(n, out var ids) && ids[0] is { } id
+            ? new InputRef(id, input.Kind, input.Index, input.Label) : input;
+        DetailsCurve.SetLive(_vm.Services.Inputs.TryRead(resolved, out var v) ? v : null, null);
+    }
 
     private void ShowLive()
     {

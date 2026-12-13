@@ -180,7 +180,7 @@ public class LiveSnapshotTests
         engine.Tick();
         Assert.All(engine.GetLiveSnapshot().Bindings, b => Assert.False(b.Valid)); // not capturing yet
 
-        engine.LiveCapture = true;
+        engine.SetLiveViewer(this, true);
         engine.Tick();
         var snap = engine.GetLiveSnapshot();
         Assert.True(snap.MappingOn);

@@ -314,6 +314,23 @@ public sealed class AxisSettings
     public StateAction StateOnPress { get; set; } = StateAction.On;
     /// <summary>SetState: action when the button is released / the axis leaves XStart..XEnd.</summary>
     public StateAction StateOnRelease { get; set; } = StateAction.Off;
+
+    /// <summary>
+    /// Custom response curve: points from x 0 to 1 that map how far the input has moved past the
+    /// deadzone to how far the output moves, joined by a smooth line and mirrored for the negative
+    /// half. Null or fewer than two points = use <see cref="Sensitivity"/> instead.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<CurvePoint>? Curve { get; set; }
+}
+
+/// <summary>One point of a custom response curve (<see cref="AxisSettings.Curve"/>), both 0..1.</summary>
+public sealed class CurvePoint
+{
+    public CurvePoint() { }
+    public CurvePoint(double x, double y) { X = x; Y = y; }
+    public double X { get; set; }
+    public double Y { get; set; }
 }
 
 /// <summary>A binding only works while the named state is on (or off, with <see cref="Not"/>). UCR plugin filters.</summary>
