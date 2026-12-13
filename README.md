@@ -52,8 +52,10 @@ to the input it sends.
   of how the output follows the input (exactly what the engine does), with handles for the deadzone and
   sensitivity, your own curve points, presets (*Precise*, *Quick*, *S-curve*) and a dot that follows your
   control live. Each row shows a small picture of its curve.
-- **Arcade panel view.** Import your panel from LED-Next, link each control by pressing it, watch controls light
-  up live, and see or edit what each control does in any profile.
+- **Control layout view.** Start from a ready-made controller, arcade, racing or flight layout, or import
+  your panel from LED-Next. Add joysticks (4/8-way), analog sticks, pedals, wheels, trackballs, spinners and
+  buttons, drag and resize them, link each one by pressing it (sticks, pedals and wheels are calibrated),
+  watch them move live, and see or edit what each control does in any profile.
 - **Built for cabinets and launchers:**
   - a `ucrnext.exe` command line (`status`, `solo`, `game "<name>"`, `start`, `stop`…) and a games list per profile;
   - background mode with a tray icon;
@@ -322,9 +324,25 @@ picture of the response. **Esc** or the **×** closes the details.
 Custom curves are stored in the profile as `"Curve": [{"X":0,"Y":0}, …]` in the binding's settings; a
 profile without one is unchanged.
 
-## Arcade panel (View → Arcade panel…, F2)
+## Control layout: arcade panel or controller (View → Control layout…, F2)
 
-Your control panel as it really looks, for linking and checking controls at the cabinet:
+Your controls as they really look — an arcade panel, a racing or flight cabinet, or a game controller —
+for linking and checking them at the cabinet:
+
+- **Start from…** gives you a ready-made layout to adjust: *Xbox controller*, *2-player arcade panel*
+  (with or without trackball and spinner), *4-player arcade panel*, *Racing cabinet* (wheel, gas and brake,
+  gear up/down) or *Flight stick and throttle*. Links you already made stay with controls of the same id;
+  Ctrl+Z undoes it.
+- **Kinds of control** (*Add ▾* or *Kind*): button, start, coin, **joystick** (digital; *Gate* 8-way or
+  4-way — a 4-way stick is drawn without diagonals), **analog stick** (X and Y, with an optional button
+  in it), trackball, spinner, **pedal or lever** (gas, brake, clutch, throttle) and **wheel** (or rudder).
+- **Resize** a selected control by dragging the small square at its corner (or the *Size* slider).
+- **Calibration**: after linking a stick, pedal or wheel you move it through its whole range and let it
+  go, so the drawing follows it exactly — a pedal that only reaches 60 % still fills up completely, and
+  the panel tells you it doesn't reach the end (a binding's sensitivity or curve can stretch it).
+  *Calibrate…* repeats it. Calibration is only used for the drawing; bindings are not changed.
+- **Live**: sticks show where they are pushed, pedals fill as you press them, wheels turn, and buttons
+  light up white.
 
 - **Import from LED-Next…** reads LED-Next's `cabinet.json` (in LED-Next's `config` folder): every
   control with its id (`P1_B1`, `P2_START`…), label, player, kind, position and the panel photo, so you
@@ -333,7 +351,8 @@ Your control panel as it really looks, for linking and checking controls at the 
   controls, Ctrl+D / Ctrl+C / Ctrl+V, Ctrl+Z / Ctrl+Y, Esc to deselect, **Set photo…** and the photo opacity.
 - **Link** each control to the input it produces: select it and press *Link…*, then press it on the
   real panel. **Link all…** goes through every control that isn't linked yet, player by player. A
-  joystick asks for up, down, left and right; a spinner for one turn (per device, so two identical
+  joystick asks for up, down, left and right; an analog stick for right, down and its button; a pedal to
+  be pressed all the way; a wheel to be turned right; a spinner for one turn (per device, so two identical
   spinners are told apart); a trackball for left/right and up/down. Controls that aren't linked yet
   have a dashed orange ring.
 - **Live view**: controls light up white while you press them, so a miswired or wrongly linked
@@ -341,7 +360,7 @@ Your control panel as it really looks, for linking and checking controls at the 
 - **Profile view**: pick a profile at the top and every linked control is labelled with what it does
   in that profile (`A`, `Z`, `LeftX`, `Wheel Down`…; hover for the full list). Select a control to
   change its output or open its settings, or press **Add binding** if it does nothing yet: the new
-  binding reads that control and its output list opens. Double-click a control does the same.
+  binding reads that control and its output list opens (a pedal's binding uses its whole travel on a trigger). Double-click a control does the same.
   Ctrl+S (or **Save profiles**) saves, like Save in the main window.
 
 The panel is saved as `panel.json` (photo in `panel-images`) in `%APPDATA%\UCR-Next`, at once after

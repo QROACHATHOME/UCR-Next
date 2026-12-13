@@ -41,7 +41,7 @@
             <MenuItem Header="_View">
                 <MenuItem Header="Group profiles by game type" IsCheckable="True" IsChecked="{Binding GroupProfilesByType}" />
                 <Separator />
-                <MenuItem Header="Arcade panel…" Click="Panel_Click" InputGestureText="F2"
+                <MenuItem Header="Control layout (arcade panel, controller)…" Click="Panel_Click" InputGestureText="F2"
                           ToolTip="Your control panel as it looks: link each control to its input and see it light up when pressed" />
                 <MenuItem Header="Live view…" Click="Live_Click" InputGestureText="F3"
                           ToolTip="See the active bindings and the virtual controllers move while you use your controls" />
