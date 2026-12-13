@@ -11,6 +11,10 @@ Windows 10/11 only.
 > cabinet (installed as `UCR.exe`). It is not finished, though: expect rough edges and changes
 > between versions, and keep your original UCR folder until you're happy.
 
+📖 **New to UCR-Next? Read the [wiki](https://github.com/QROACHATHOME/UCR-Next/wiki)**: a guide to every
+feature, with screenshots: getting started, profiles, response curves, the live view, the control layout,
+the controller health check and troubleshooting.
+
 ## Screenshots
 **Profiles and bindings:** every profile with its bindings, outputs and options, plus the detected devices.
 ![UCR-Next main window: profiles, bindings and detected devices](docs/screenshots/main.png)
