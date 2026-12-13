@@ -61,6 +61,52 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
     public string Name => "Raw Input";
     public IReadOnlyList<DeviceInfo> Devices => _devices;
 
+    /// <summary>One USB report (or <c>Count</c> reports in one message) from a device, for the health check's polling rate.</summary>
+    public readonly record struct Report(string DeviceId, string Name, int Count, double TimeMs);
+
+    /// <summary>Raised on the UI thread for every mouse report, and for game controller reports while <see cref="CountControllerReports"/> is on.</summary>
+    public event Action<Report>? ReportSeen;
+
+    private bool _countControllers;
+    private readonly Dictionary<IntPtr, (string Id, string Name)> _hidNames = new();
+
+    /// <summary>
+    /// Also listen to game controllers (joysticks, gamepads, multi-axis) through Raw Input so their report rate
+    /// can be measured. Only for the health check: it doesn't change how they are read for mapping.
+    /// </summary>
+    public bool CountControllerReports
+    {
+        get => _countControllers;
+        set
+        {
+            if (_countControllers == value || _hwnd == IntPtr.Zero) return;
+            _countControllers = value;
+            uint flags = value ? RIDEV_INPUTSINK : RIDEV_REMOVE;
+            IntPtr target = value ? _hwnd : IntPtr.Zero;
+            var rid = new[]
+            {
+                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x04, dwFlags = flags, hwndTarget = target }, // joysticks
+                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x05, dwFlags = flags, hwndTarget = target }, // gamepads
+                new RAWINPUTDEVICE { usUsagePage = 0x01, usUsage = 0x08, dwFlags = flags, hwndTarget = target }, // multi-axis
+            };
+            RegisterRawInputDevices(rid, (uint)rid.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
+        }
+    }
+
+    private static double NowMs() => System.Diagnostics.Stopwatch.GetTimestamp() * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
+    /// <summary>The id DirectInput gives the same controller ("dinput:VID:PID@KEY"), and a readable name.</summary>
+    private (string Id, string Name) HidDevice(IntPtr handle)
+    {
+        if (_hidNames.TryGetValue(handle, out var known)) return known;
+        string path = DeviceName(handle) ?? "";
+        var m = Regex.Match(path, @"VID_([0-9A-F]{4}).*?PID_([0-9A-F]{4})", RegexOptions.IgnoreCase);
+        string vid = m.Success ? m.Groups[1].Value.ToUpperInvariant() : "0000", pid = m.Success ? m.Groups[2].Value.ToUpperInvariant() : "0000";
+        string id = path.Length > 0 ? $"dinput:{vid}:{pid}@{DeviceKeys.For(path).Value}" : "hid:" + handle.ToInt64().ToString("X");
+        string name = (m.Success ? HidNames.Describe(path) : null) ?? $"Game controller {vid}:{pid}";
+        return _hidNames[handle] = (id, name);
+    }
+
     public void Install()
     {
         if (_hwnd != IntPtr.Zero) return;
@@ -92,11 +138,14 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
         return DefWindowProc(hwnd, msg, wParam, lParam);
     }
 
-    private readonly byte[] _buf = new byte[64];
+    private byte[] _buf = new byte[64];
 
     private void OnInput(IntPtr hRaw)
     {
-        uint size = (uint)_buf.Length;
+        uint size = 0;
+        GetRawInputData(hRaw, RID_INPUT, IntPtr.Zero, ref size, (uint)HeaderSize);
+        if (size > _buf.Length) _buf = new byte[size]; // game controller reports can be bigger than mouse/keyboard ones
+        size = (uint)_buf.Length;
         var h = GCHandle.Alloc(_buf, GCHandleType.Pinned);
         try
         {
@@ -107,6 +156,15 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
         IntPtr device = (IntPtr)BitConverter.ToInt64(_buf, 8);
         if (device == IntPtr.Zero) return; // injected (SendInput) — ignore to avoid feedback
         int o = HeaderSize;
+
+        if (type == RIM_TYPEHID)
+        {
+            if (!_countControllers) return;
+            int count = (int)Math.Max(1, BitConverter.ToUInt32(_buf, o + 4)); // RAWHID: dwSizeHid, dwCount
+            var (hidId, hidName) = HidDevice(device);
+            ReportSeen?.Invoke(new Report(hidId, hidName, count, NowMs()));
+            return;
+        }
 
         if (type == RIM_TYPEKEYBOARD)
         {
@@ -131,6 +189,7 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
         int dy = BitConverter.ToInt32(_buf, o + 16);
         bool relative = (mflags & MOUSE_MOVE_ABSOLUTE) == 0;
         long now = Environment.TickCount64;
+        string mouseId, mouseName;
 
         lock (_lock)
         {
@@ -150,7 +209,9 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
                 if ((buttonFlags & (1 << (b * 2))) != 0) dev.Buttons[b] = true;
                 if ((buttonFlags & (1 << (b * 2 + 1))) != 0) dev.Buttons[b] = false;
             }
+            mouseId = dev.Id; mouseName = dev.Name;
         }
+        ReportSeen?.Invoke(new Report(mouseId, mouseName, 1, NowMs()));
     }
 
     private Dev DevFor(IntPtr handle, bool keyboard)
@@ -363,7 +424,7 @@ public sealed class RawInputProvider : IInputProvider, IDeltaSource, IDisposable
     // ---- interop ----
     private static readonly int HeaderSize = Marshal.SizeOf<RAWINPUTHEADER>();
     private const uint WM_INPUT = 0x00FF, RID_INPUT = 0x10000003, RIDI_DEVICENAME = 0x20000007;
-    private const uint RIM_TYPEMOUSE = 0, RIM_TYPEKEYBOARD = 1, RIDEV_INPUTSINK = 0x100, RIDEV_REMOVE = 0x1;
+    private const uint RIM_TYPEMOUSE = 0, RIM_TYPEKEYBOARD = 1, RIM_TYPEHID = 2, RIDEV_INPUTSINK = 0x100, RIDEV_REMOVE = 0x1;
     private const ushort MOUSE_MOVE_ABSOLUTE = 0x01, RI_MOUSE_WHEEL = 0x0400, RI_MOUSE_HWHEEL = 0x0800;
     private const ushort RI_KEY_BREAK = 0x01, RI_KEY_E0 = 0x02, RI_KEY_E1 = 0x04;
     private static readonly IntPtr HWND_MESSAGE = new(-3);

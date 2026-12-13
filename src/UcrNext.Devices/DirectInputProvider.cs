@@ -9,7 +9,9 @@ namespace UcrNext.Devices;
 /// XInput (Xbox) controllers are skipped — <see cref="XInputProvider"/> reads those
 /// (this also hides our own ViGEm pad). Devices are identified by their DirectInput
 /// instance GUID, which stays the same across reboots and replugging on the same port.
-/// All DirectInput calls happen on the engine thread (inside <see cref="Poll"/>).
+/// Reading and opening devices happens on the engine thread (inside <see cref="Poll"/>). Looking for
+/// plugged-in or removed devices takes 100+ ms on some PCs, so after the first time it runs on a
+/// background thread with its own DirectInput object, and Poll only applies the result.
 /// </summary>
 public sealed class DirectInputProvider : IInputProvider, IDisposable
 {
@@ -43,8 +45,14 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
     private readonly bool _skipXInput;
     private IDirectInput8? _di;
     private List<Pad> _pads = new();
-    private long _nextScan;
+    private bool _scannedOnce;
+    private volatile IList<DeviceInstance>? _found;
+    private volatile bool _disposed;
+    private Thread? _scanner;
+    /// <summary>Devices DirectInput lists but we don't read (XInput pads, ones that failed to open): not tried again.</summary>
+    private readonly HashSet<Guid> _skipped = new();
     private IReadOnlyList<DeviceInfo> _devices = Array.Empty<DeviceInfo>();
+    private const int ScanIntervalMs = 2000;
 
     public DirectInputProvider(bool skipXInputDevices = true)
     {
@@ -73,8 +81,18 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
     public void Poll()
     {
         if (_di is null) return;
-        long now = Environment.TickCount64;
-        if (now >= _nextScan) { Rescan(); _nextScan = now + 2000; }
+        if (!_scannedOnce)
+        {
+            _scannedOnce = true;
+            try { Apply(_di.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly)); } catch { }
+            _scanner = new Thread(ScanLoop) { IsBackground = true, Name = "UcrNext DirectInput scan", Priority = ThreadPriority.BelowNormal };
+            _scanner.Start();
+        }
+        else if (_found is { } found)
+        {
+            _found = null;
+            Apply(found);
+        }
 
         List<Pad> pads;
         lock (_lock) pads = _pads;
@@ -106,12 +124,26 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
         }
     }
 
-    private void Rescan()
+    /// <summary>Background thread: lists attached game controllers every 2 s with its own DirectInput object.</summary>
+    private void ScanLoop()
     {
-        IList<DeviceInstance> found;
-        try { found = _di!.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly); }
-        catch { return; }
+        IDirectInput8? di = null;
+        try { di = DInput.DirectInput8Create(); } catch { return; }
+        try
+        {
+            while (!_disposed)
+            {
+                Thread.Sleep(ScanIntervalMs);
+                if (_disposed) break;
+                try { _found = di.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly); } catch { }
+            }
+        }
+        finally { di.Dispose(); }
+    }
 
+    /// <summary>Engine thread: keeps open devices, opens new ones, closes removed ones.</summary>
+    private void Apply(IList<DeviceInstance> found)
+    {
         List<Pad> old;
         lock (_lock) old = _pads;
         var keep = new List<Pad>();
@@ -122,10 +154,13 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
             seen.Add(inst.InstanceGuid);
             var existing = old.FirstOrDefault(p => p.Instance == inst.InstanceGuid);
             if (existing is not null) { keep.Add(existing); continue; }
+            if (_skipped.Contains(inst.InstanceGuid)) continue;
 
             var pad = TryOpen(inst);
             if (pad is not null) keep.Add(pad);
+            else _skipped.Add(inst.InstanceGuid);
         }
+        _skipped.IntersectWith(seen); // unplugged: try again when it comes back
         foreach (var gone in old.Where(p => !seen.Contains(p.Instance)))
         {
             try { gone.Device.Unacquire(); gone.Device.Dispose(); } catch { }
@@ -270,6 +305,7 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         lock (_lock)
         {
             foreach (var p in _pads) { try { p.Device.Unacquire(); p.Device.Dispose(); } catch { } }

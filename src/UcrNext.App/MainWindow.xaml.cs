@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.F2) { ShowPanel(); e.Handled = true; }
             else if (e.Key == Key.F3) { ShowLive(); e.Handled = true; }
+            else if (e.Key == Key.F4) { ShowHealth(); e.Handled = true; }
             else if (e.Key == Key.Escape && _vm.SelectedBinding is not null && !IsDropDownOpen(e.OriginalSource as DependencyObject))
             {
                 _vm.SelectedBinding = null;
@@ -246,6 +247,21 @@ public partial class MainWindow : Window
     }
 
     private void Panel_Click(object sender, RoutedEventArgs e) => ShowPanel();
+
+    private HealthWindow? _health;
+
+    private void Health_Click(object sender, RoutedEventArgs e) => ShowHealth();
+
+    private void ShowHealth()
+    {
+        if (_health is null)
+        {
+            _health = new HealthWindow(_vm) { Owner = this };
+            _health.Closed += (_, _) => _health = null;
+        }
+        _health.Show();
+        _health.Activate();
+    }
 
     private void ShowPanel()
     {

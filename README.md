@@ -386,6 +386,31 @@ The panel is saved as `panel.json` (photo in `panel-images`) in `%APPDATA%\UCR-N
 each change. Moving or linking controls never changes bindings; only the profile view's output and
 Add binding do.
 
+## Controller health check (View → Controller health check…, F4)
+
+Finds problems with your controls and their USB connections, in plain language with what to do.
+
+**Right now** (no input needed):
+- **How often UCR-Next reads your controls**: every 4 ms (250 times a second) is normal.
+- **USB devices Windows reports problems for** (Device Manager's yellow mark), e.g. "Unknown USB Device
+  (Device Descriptor Request Failed)" (code 43), a device that can't start (code 10) or has no driver (code 28).
+- **Disconnects since UCR-Next started**, per controller. Dropouts usually mean a loose cable, an unpowered
+  hub or Windows switching off USB power to save energy; the advice says how to turn that off.
+
+**Test your controls** (about 30 seconds): leave everything alone for 4 seconds, then move every stick, pedal,
+wheel, spinner and trackball all the way and press every button a few times.
+- **USB report rate** per device, e.g. "125 Hz — USB adds up to 8 ms" (normal for most arcade encoders) or
+  "1000 Hz — up to 1 ms". Mice, spinners and trackballs only report while moving, so move them quickly.
+- **Jitter** while untouched (a worn or dirty potentiometer), with the deadzone that hides it.
+- **Drift**: a stick that rests off centre, with how to recalibrate it.
+- **Range**: an axis that doesn't reach its ends.
+- **Double presses**: a button released and pressed again within 25 ms — a worn microswitch.
+- **Stuck buttons**: pressed the whole time nothing was touched.
+
+**Copy report** puts everything on the clipboard as text, for a support request. The check can't measure
+the total delay from a button to the game reacting (that needs a camera or special hardware); the USB report
+rate and UCR-Next's read rate are the parts that can be measured.
+
 ## Identical devices (two spinners, two sticks)
 
 Each joystick, mouse and keyboard gets an id made of its vendor and product number plus a key
