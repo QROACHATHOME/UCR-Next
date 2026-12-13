@@ -327,6 +327,22 @@ picture of the response. **Esc** or the **×** closes the details.
 Custom curves are stored in the profile as `"Curve": [{"X":0,"Y":0}, …]` in the binding's settings; a
 profile without one is unchanged.
 
+### Mouse movement and Windows' pointer settings
+
+Bindings that move the mouse pointer send relative moves, like a real mouse, so Windows scales them with
+its own pointer settings (*Mouse Properties → Pointer Options*). For such a binding the details show:
+
+- **Mouse speed**: roughly how fast the pointer moves on screen, e.g. "Full stick ≈ 1,500 pixels per second
+  · half ≈ 750". It includes the binding's response and Windows' pointer speed, so you can compare setups.
+- **Windows pointer speed**: the slider position (1–20) and what it does to the moves. The middle (10)
+  leaves them as they are; lower slows them down (to 1/32), higher speeds them up (to 3.5×).
+- **Enhance pointer precision**: Windows' mouse acceleration. When it's on, fast movements go further than
+  slow ones, so the speed shown is only a guide.
+- **Ignore Windows pointer speed** (also under *Settings*): cancels out the slider for every binding that
+  moves the mouse, so a profile feels the same on any PC. Acceleration can't be cancelled out; turn off
+  *Enhance pointer precision* in Windows for exactly the same speed everywhere.
+- **Open Windows mouse settings** goes straight to the Pointer Options tab.
+
 ## Control layout: arcade panel or controller (View → Control layout…, F2)
 
 Your controls as they really look — an arcade panel, a racing or flight cabinet, or a game controller —

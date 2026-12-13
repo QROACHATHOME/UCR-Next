@@ -154,6 +154,8 @@ public partial class MainWindow : Window
 
     private void Live_Click(object sender, RoutedEventArgs e) => ShowLive();
 
+    private void WindowsMouse_Click(object sender, RoutedEventArgs e) => WindowsPointer.OpenWindowsSettings();
+
     private void Guide_Click(object sender, RoutedEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo("https://github.com/QROACHATHOME/UCR-Next#readme") { UseShellExecute = true }); }

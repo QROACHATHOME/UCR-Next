@@ -72,6 +72,8 @@
                     <MenuItem Header="Minimize to the tray (not the taskbar)" IsCheckable="True" IsChecked="{Binding MinimizeToTray}"
                               ToolTip="Minimizing hides the window; double-click the tray icon to bring it back. Needs the tray icon." />
                 </MenuItem>
+                <MenuItem Header="Ignore Windows pointer speed for mouse movement" IsCheckable="True" IsChecked="{Binding IgnoreWindowsPointerSpeed}"
+                          ToolTip="Cancel out Windows' pointer speed slider, so bindings that move the mouse feel the same on any PC" />
                 <MenuItem Header="When a profile turns on">
                     <MenuItem Header="Play its activation sound" IsCheckable="True" IsChecked="{Binding PlayActivationSounds}"
                               ToolTip="Each profile can have a sound (Profile settings) that plays when it becomes active" />
@@ -683,6 +685,21 @@
                                     </Border>
                                 </WrapPanel>
                             </StackPanel>
+
+                            <!-- Mouse movement: Windows' pointer settings scale it -->
+                            <Border Margin="0,12,0,0" Padding="10,8" CornerRadius="6" Background="{DynamicResource ControlFillColorDefaultBrush}"
+                                    Visibility="{Binding IsMouseMove, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="Mouse speed" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding MouseSpeedText}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding SpeedText, Source={x:Static local:WindowsPointer.Current}}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <TextBlock Text="{Binding PrecisionText, Source={x:Static local:WindowsPointer.Current}}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <CheckBox Content="Ignore Windows pointer speed" Margin="0,6,0,0" MinWidth="0"
+                                              IsChecked="{Binding DataContext.IgnoreWindowsPointerSpeed, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              ToolTip="Cancel out Windows' pointer speed slider, so mouse movement feels the same on any PC. Applies to every binding that moves the mouse." />
+                                    <ui:HyperlinkButton Content="Open Windows mouse settings" Click="WindowsMouse_Click" Padding="0,4" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
 
                             <!-- Buttons and keys -->
                             <WrapPanel Margin="0,10,0,0" Visibility="{Binding ShowButtonOptions, Converter={StaticResource BoolToVis}}">

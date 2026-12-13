@@ -15,6 +15,32 @@ public sealed class MappingEngine
 {
     /// <summary>Mouse movement in pixels per tick at full deflection and sensitivity 1.</summary>
     public const double MousePixelsPerTick = 6.0;
+    /// <summary>Engine steps per second at the usual 4 ms tick.</summary>
+    public const double TicksPerSecond = 250;
+
+    /// <summary>
+    /// Scale for mouse movement (not the wheel). 1 normally; the inverse of Windows' pointer speed
+    /// when "Ignore Windows pointer speed" is on.
+    /// </summary>
+    public double MouseScale { get; set; } = 1;
+
+    /// <summary>
+    /// Mouse speed in pixels per second (as sent, before Windows scales it) for an axis binding
+    /// whose input sits at <paramref name="raw"/> (-1..1). Buttons use raw = 1 while pressed.
+    /// </summary>
+    public static double MousePixelsPerSecond(Binding b, double raw)
+    {
+        var s = b.Settings;
+        if (b.Mode == BindingMode.AxisToDelta)
+        {
+            double a = Math.Abs(Math.Clamp(AxisProcessor.ApplySensitivity(AxisProcessor.Deadzone(raw, s.Deadzone), s), -1, 1));
+            double per10 = a == 0 ? 0 : s.MinDelta + a * Math.Max(0, s.MaxDelta - s.MinDelta);
+            return per10 * 100; // per 10 ms → per second
+        }
+        bool analog = b.Input?.Kind is InputKind.Axis or InputKind.Trigger;
+        double v = analog ? Math.Abs(Math.Clamp(AxisProcessor.DirectAxis(raw, s, false, out _), -1, 1)) : Math.Abs(raw);
+        return v * MousePixelsPerTick * TicksPerSecond;
+    }
     /// <summary>Wheel notches per tick at full deflection (20 per second at the usual 4 ms tick).</summary>
     public const double WheelNotchesPerTick = 0.08;
     public const int WheelNotch = 120;
@@ -911,8 +937,8 @@ public sealed class MappingEngine
         foreach (var b in want.Except(_mouseDown).ToList()) { _km.MouseButton(b, true); _mouseDown.Add(b); }
 
         // Keep fractional pixels so slow movement still moves.
-        _mouseRemX += Math.Clamp(vx, -1, 1) * MousePixelsPerTick + px;
-        _mouseRemY += Math.Clamp(vy, -1, 1) * MousePixelsPerTick + py;
+        _mouseRemX += (Math.Clamp(vx, -1, 1) * MousePixelsPerTick + px) * MouseScale;
+        _mouseRemY += (Math.Clamp(vy, -1, 1) * MousePixelsPerTick + py) * MouseScale;
         int dx = (int)Math.Truncate(_mouseRemX), dy = (int)Math.Truncate(_mouseRemY);
         if (vx == 0 && px == 0) _mouseRemX = 0; else _mouseRemX -= dx;
         if (vy == 0 && py == 0) _mouseRemY = 0; else _mouseRemY -= dy;

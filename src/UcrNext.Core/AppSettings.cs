@@ -25,6 +25,8 @@ public sealed class AppSettings
     public bool OpenLiveViewOnActivation { get; set; } = true;
     /// <summary>Show every option (Advanced); false = Simple mode with the everyday options only.</summary>
     public bool AdvancedMode { get; set; }
+    /// <summary>Cancel out Windows' pointer speed slider for mouse movement, so profiles feel the same on any PC.</summary>
+    public bool IgnoreWindowsPointerSpeed { get; set; }
     /// <summary>"System" (follow Windows), "Light" or "Dark".</summary>
     public string Theme { get; set; } = "System";
     /// <summary>Your own name, notes and picture per device, by device id.</summary>

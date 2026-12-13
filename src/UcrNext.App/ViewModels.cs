@@ -121,6 +121,7 @@ public sealed class BindingVm : Observable
         _settingsVersion++;
         Raise(nameof(SettingsVersion));
         foreach (var n in new[] { nameof(ShowCurve), nameof(CurveName), nameof(CurveCaption), nameof(RowSummary), nameof(ShowSensitivity),
+                                  nameof(IsMouseMove), nameof(MouseSpeedText),
                                   nameof(ShowLinearSensitivity), nameof(ShowUcrSensitivity), nameof(ShowButtonOptions), nameof(UsesFullRange), nameof(ShowsTriggerRange) })
             Raise(n);
         _changed(this);
@@ -360,6 +361,28 @@ public sealed class BindingVm : Observable
     public bool ShowLinearSensitivity => ShowSensitivity && !Model.Settings.NonLinearSensitivity;
     public bool ShowUcrSensitivity => ShowSensitivity && Model.Settings.NonLinearSensitivity;
     public bool ShowButtonOptions => Model.Input is not null && !IsAnalogInput;
+
+    /// <summary>Moves the mouse pointer (X or Y), so Windows' pointer settings apply.</summary>
+    public bool IsMouseMove => Model.Output is { Target: OutputTarget.Mouse } o && o.Index is (int)MouseAxis.X or (int)MouseAxis.Y;
+
+    /// <summary>"Full stick ≈ 1,500 pixels per second on screen · half ≈ 600".</summary>
+    public string MouseSpeedText
+    {
+        get
+        {
+            if (!IsMouseMove) return "";
+            var w = WindowsPointer.Current;
+            double Screen(double raw) => PointerSpeed.OnScreen(MappingEngine.MousePixelsPerSecond(Model, raw), w.Speed, w.IgnoreSpeed);
+            string text = IsAnalogInput
+                ? $"Full stick ≈ {Screen(1):N0} pixels per second on screen · half ≈ {Screen(0.5):N0}"
+                : $"While pressed ≈ {Screen(1):N0} pixels per second on screen";
+            if (w.Enhanced) text += " (a guide only: Enhance pointer precision is on, so it changes with how quickly you move)";
+            return text;
+        }
+    }
+
+    /// <summary>Windows' pointer settings changed: redo the speed text.</summary>
+    public void PointerChanged() => Raise(nameof(MouseSpeedText));
 
     /// <summary>One short line for the list row: mode, response, invert, states.</summary>
     public string RowSummary
@@ -838,6 +861,13 @@ public sealed class MainViewModel : Observable
     {
         _s = services;
         UiMode.Current.Advanced = _s.Settings.AdvancedMode;
+        WindowsPointer.Current.IgnoreSpeed = _s.Settings.IgnoreWindowsPointerSpeed;
+        _s.Engine.MouseScale = WindowsPointer.Current.Compensation;
+        WindowsPointer.Current.Changed += () =>
+        {
+            _s.Engine.MouseScale = WindowsPointer.Current.Compensation;
+            SelectedBinding?.PointerChanged();
+        };
         Catalog = new DeviceCatalog(_s);
         Catalog.Changed += OnCatalogChanged;
         OutputOption.Initialize(_s.VJoy.Devices);
@@ -1142,6 +1172,20 @@ public sealed class MainViewModel : Observable
     {
         get => _s.Settings.GroupProfilesByType;
         set { _s.Settings.GroupProfilesByType = value; _s.SaveSettings(); Raise(); }
+    }
+
+    /// <summary>Cancel out Windows' pointer speed slider for mouse movement.</summary>
+    public bool IgnoreWindowsPointerSpeed
+    {
+        get => _s.Settings.IgnoreWindowsPointerSpeed;
+        set
+        {
+            if (_s.Settings.IgnoreWindowsPointerSpeed == value) return;
+            _s.Settings.IgnoreWindowsPointerSpeed = value;
+            _s.SaveSettings();
+            WindowsPointer.Current.IgnoreSpeed = value;
+            Raise();
+        }
     }
 
     /// <summary>Show every option; off = Simple mode.</summary>
