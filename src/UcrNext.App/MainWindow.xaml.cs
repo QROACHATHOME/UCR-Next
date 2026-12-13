@@ -154,6 +154,12 @@ public partial class MainWindow : Window
 
     private void Live_Click(object sender, RoutedEventArgs e) => ShowLive();
 
+    private void Guide_Click(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("https://github.com/QROACHATHOME/UCR-Next#readme") { UseShellExecute = true }); }
+        catch (Exception ex) { _vm.Status = "Couldn't open the browser: " + ex.Message; }
+    }
+
     // ------------------------------------------------------------------ binding details panel
 
     private readonly System.Windows.Threading.DispatcherTimer _detailsTimer;

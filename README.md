@@ -20,6 +20,9 @@ to the input it sends.
 ![UCR-Next arcade panel view: a 4-player panel, 41 controls linked](docs/screenshots/arcade-panel.png)
 
 ## What UCR-Next improves on UCR
+- **Simple or Advanced.** It starts in *Simple* mode with only the everyday options. The **Advanced**
+  switch in the top bar (or *View → Advanced options*) shows everything else: binding groups, the clipboard,
+  binding modes, anti-deadzone, UCR's curve, device slots and the Interception driver.
 - **Actively maintained**, on .NET 8 and with automated tests. It has a Setup installer that bundles the .NET
   runtime, and a portable zip.
 - **A drop-in replacement.** It ships a `UCR.exe` that understands `UCR.exe --profile "Parent,Child"`, so
@@ -125,7 +128,7 @@ the drivers you need (see Requirements):
   while one of them is in the foreground; profiles without programs are always active
 - **Skip while a device is connected**: e.g. a "pad as steering wheel" profile stays off — and creates
   no virtual controller — while your real wheel is plugged in
-- **Device slots** (*Settings → Device slots and extra players…*): bindings read a named slot such as
+- **Device slots** (*Settings → Device slots and extra players…*, Advanced): bindings read a named slot such as
   "P1 stick" instead of one exact controller, and the slot says which controller fills it. Replace a
   stick or let Windows renumber it and you change one setting instead of every binding (a slot also
   finds its controller by name if its id changed). Binding a control of a slot's controller uses the
@@ -145,7 +148,7 @@ the drivers you need (see Requirements):
   *Group by game type* to list the profiles under a heading per type
 - **Sound when a profile becomes active** (per profile, wav/mp3/…), e.g. when its game comes to the front
 - **Games list per profile**, plus `ucrnext game "<name>"` to switch to the right profile from a launcher
-- **UCR import**: *File → Import UCR profiles* reads UCR's `context.xml` (see below)
+- **UCR import**: *File → Import → UCR profiles* reads UCR's `context.xml` (see below)
 - **Background mode**: tray icon (optional), start hidden at Windows logon (optionally as administrator)
   or with `--silent`, minimize to the tray instead of the taskbar
 - **Command line**: `ucrnext.exe status | start | stop | enable <profile> | solo <profile> | …`
@@ -155,7 +158,7 @@ the drivers you need (see Requirements):
   first. Switching a profile on or off is not an edit: it applies and is saved at once.
 - **Copy, paste, duplicate, delete profiles**: the buttons above the profile list, its right-click menu,
   or Ctrl+C / Ctrl+V / Ctrl+D / Del. Profiles and bindings are copied as text, so you can also paste them
-  into a message to share them, or use *File → Export / Import profile*. Copies start switched off.
+  into a message to share them, or use *File → Export selected profile* and *File → Import → Profile from a file*. Copies start switched off.
   Deleted profiles are moved to the profiles folder's `deleted` subfolder when you save.
 - **Groups**: sort a profile's bindings into named, coloured groups (e.g. *Player 1 pad*, *Keyboard*).
   *+ Group* makes one, each binding's *Group* box moves it, *Group by controller* sorts every ungrouped
@@ -187,7 +190,7 @@ None of the drivers are bundled; every one is optional. Missing drivers are repo
 2. In an **administrator** command prompt: `"command line installer\install-interception.exe" /install`, then **reboot**.
 3. Copy `library\x64\interception.dll` next to `UCR-Next.exe`
    (or set `InterceptionDllFolder` in `%APPDATA%\UCR-Next\settings.json`).
-4. In UCR-Next: *Settings → Use Interception driver*, then restart UCR-Next.
+4. In UCR-Next: turn on **Advanced**, then *Settings → Use Interception driver*, and restart UCR-Next.
 
 Interception is a kernel filter driver; while UCR-Next runs with it, every key press passes through
 UCR-Next. It is built to always pass input on if anything goes wrong, and if UCR-Next exits or
@@ -292,7 +295,7 @@ no need for Windows' game controller panel to check a binding:
   between two values — a pedal or stick that has become digital (e.g. a button mode, the Increment mode,
   or a very high linear sensitivity). *Reset the on/off checks* starts over after you change a setting.
 - **When a profile turns on** while the UCR-Next window is in front, the live view opens by itself
-  (*Settings → Open the live view when a profile turns on*); with that setting off, a banner says which
+  (*Settings → When a profile turns on → Open the live view*); with that setting off, a banner says which
   profile became active, with a *Show live view* button. Neither ever appears over a game.
 
 The engine only records these values while the live view is open.
@@ -396,7 +399,7 @@ Expand **Profile settings** above the bindings list:
   under a heading per type, keeping their order inside each.
 - **Sound when active** — a sound file played each time the profile becomes active while mapping is on:
   when mapping starts, when it is switched on, or when its program comes to the front. ▶ plays it now.
-  *Settings → Play profile activation sounds* turns all of them off.
+  *Settings → When a profile turns on → Play its activation sound* turns all of them off.
 - **Only active while these programs are in front** — `game.exe, emulator.exe`; empty = everywhere.
 - **Games that use this profile** — one per line, free text. Shown in the profile list and used by
   `ucrnext game "Daytona USA" --start`, which enables exactly the profile(s) listing that game.
@@ -416,7 +419,7 @@ driver. Nothing is left behind, and a missing controller never creates anything.
 ## Importing UCR profiles
 
 UCR keeps everything in `context.xml` in the folder where `UCR.exe` is. Copy that file to this PC and
-use *File → Import UCR profiles…*, or `ucrnext import path\to\context.xml`.
+use *File → Import → UCR profiles…*, or `ucrnext import path\to\context.xml`.
 
 - Every UCR profile becomes a UCR-Next profile; child profiles are flattened into
   "Parent › Child" with the parent's mappings (child mappings with the same name override them).
@@ -461,7 +464,7 @@ Closing or killing `UCR.exe` stops mapping, and its virtual pads are unplugged.
    (Setup also works: choose `C:\UCR` as the install folder. An installed UCR-Next has `UCR.exe` too.)
 4. Copy `context.xml` from `C:\UCR-original` into `C:\UCR`. The first time a profile is asked for
    that UCR-Next doesn't have, it imports this file once and tries again. You can also import it
-   yourself (*File → Import UCR profiles…*), for example to choose per-device keyboards.
+   yourself (*File → Import → UCR profiles…*), for example to choose per-device keyboards.
 5. Test it with `C:\UCR\UCR.exe -p "Your profile"`, then `ucrnext status`.
 
 **Roll back:** exit UCR-Next (tray icon → Exit, or `ucrnext quit`), rename `C:\UCR` to `C:\UCR-Next`
@@ -486,8 +489,8 @@ running on your desktop where remapping works.
 To start it hidden yourself (a launcher, a shortcut): `UCR-Next.exe --silent`, or `ucrnext launch --silent`.
 It goes straight to the tray; the window is never shown.
 
-Related settings: *Start mapping when UCR-Next starts*, *Show tray icon*, *Keep running in the tray
-when the window is closed*, *Minimize to the tray (not the taskbar)* — the minimize button then hides
+Related settings: *Start mapping when UCR-Next starts*, and under *Settings → Tray icon*: *Show tray icon*,
+*Keep running in the tray when the window is closed*, *Minimize to the tray (not the taskbar)* — the minimize button then hides
 the window, and double-clicking the tray icon brings it back as it was. Settings are stored in
 `%APPDATA%\UCR-Next\settings.json`.
 

@@ -837,6 +837,7 @@ public sealed class MainViewModel : Observable
     public MainViewModel(AppServices services)
     {
         _s = services;
+        UiMode.Current.Advanced = _s.Settings.AdvancedMode;
         Catalog = new DeviceCatalog(_s);
         Catalog.Changed += OnCatalogChanged;
         OutputOption.Initialize(_s.VJoy.Devices);
@@ -1141,6 +1142,21 @@ public sealed class MainViewModel : Observable
     {
         get => _s.Settings.GroupProfilesByType;
         set { _s.Settings.GroupProfilesByType = value; _s.SaveSettings(); Raise(); }
+    }
+
+    /// <summary>Show every option; off = Simple mode.</summary>
+    public bool AdvancedMode
+    {
+        get => _s.Settings.AdvancedMode;
+        set
+        {
+            if (_s.Settings.AdvancedMode == value) return;
+            _s.Settings.AdvancedMode = value;
+            _s.SaveSettings();
+            UiMode.Current.Advanced = value;
+            Raise();
+            Status = value ? "Advanced: every option is shown." : "Simple: only the everyday options are shown (View → Advanced options shows them all).";
+        }
     }
 
     public bool OpenLiveViewOnActivation

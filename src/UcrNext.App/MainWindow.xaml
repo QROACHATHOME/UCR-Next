@@ -15,68 +15,79 @@
             <MenuItem Header="_File">
                 <MenuItem Header="New profile with the _wizard…" Click="Wizard_Click"
                           ToolTip="Step by step: name and game type, what your controller should act as, then press each control" />
+                <MenuItem Header="_New empty profile" Click="AddProfile_Click" />
                 <Separator />
-                <MenuItem Header="_Save" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}" />
-                <MenuItem Header="_Revert to saved" Command="{Binding RevertCommand}" />
-                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Command="{Binding UndoCommand}" />
-                <MenuItem Header="Re_do" InputGestureText="Ctrl+Y" Command="{Binding RedoCommand}" />
-                <Separator />
-                <MenuItem Header="Export selected profile to a file…" Click="ExportProfile_Click" />
-                <MenuItem Header="Import profile from a file…" Click="ImportProfileFile_Click" />
-                <MenuItem Header="Import UCR profiles (context.xml)…" Click="ImportUcr_Click" />
+                <MenuItem Header="_Import">
+                    <MenuItem Header="UCR profiles (context.xml)…" Click="ImportUcr_Click"
+                              ToolTip="Bring in your profiles from the original UCR" />
+                    <MenuItem Header="Profile from a file…" Click="ImportProfileFile_Click" />
+                </MenuItem>
+                <MenuItem Header="_Export selected profile…" Click="ExportProfile_Click" />
                 <MenuItem Header="Open profiles folder" Click="OpenProfiles_Click" />
                 <Separator />
-                <MenuItem Header="Hide to background" Click="HideWindow_Click" />
+                <MenuItem Header="Hide to background" Click="HideWindow_Click" ToolTip="Keeps mapping; the tray icon or starting UCR-Next again brings the window back" />
                 <MenuItem Header="E_xit" Click="Exit_Click" />
             </MenuItem>
             <MenuItem Header="_Edit">
-                <MenuItem Header="Copy profile" Click="CopyProfile_Click" />
-                <MenuItem Header="Paste profile or bindings" Click="Paste_Click" />
-                <MenuItem Header="Duplicate profile" Click="DuplicateProfile_Click" />
-                <MenuItem Header="Delete profile" Click="DeleteProfile_Click" />
+                <MenuItem Header="_Undo" InputGestureText="Ctrl+Z" Command="{Binding UndoCommand}" />
+                <MenuItem Header="Re_do" InputGestureText="Ctrl+Y" Command="{Binding RedoCommand}" />
+                <MenuItem Header="_Save" InputGestureText="Ctrl+S" Command="{Binding SaveCommand}" />
+                <MenuItem Header="_Revert to saved" Command="{Binding RevertCommand}" />
                 <Separator />
-                <MenuItem Header="New group" Click="AddGroup_Click" />
-                <MenuItem Header="Group bindings by controller" Click="AutoGroup_Click" />
+                <MenuItem Header="Duplicate profile" InputGestureText="Ctrl+D" Click="DuplicateProfile_Click" />
+                <MenuItem Header="Delete profile" InputGestureText="Del" Click="DeleteProfile_Click" />
+                <MenuItem Header="Copy profile" InputGestureText="Ctrl+C" Click="CopyProfile_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                <MenuItem Header="Paste profile or bindings" InputGestureText="Ctrl+V" Click="Paste_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                <Separator Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                <MenuItem Header="New group" Click="AddGroup_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                <MenuItem Header="Group bindings by controller" Click="AutoGroup_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
             </MenuItem>
             <MenuItem Header="_View">
-                <MenuItem Header="Group profiles by game type" IsCheckable="True" IsChecked="{Binding GroupProfilesByType}" />
+                <MenuItem Header="_Advanced options" IsCheckable="True" IsChecked="{Binding AdvancedMode}"
+                          ToolTip="Off (Simple): only the everyday options. On: groups, clipboard, binding modes, anti-deadzone, device slots and more." />
                 <Separator />
                 <MenuItem Header="Control layout (arcade panel, controller)…" Click="Panel_Click" InputGestureText="F2"
                           ToolTip="Your control panel as it looks: link each control to its input and see it light up when pressed" />
                 <MenuItem Header="Live view…" Click="Live_Click" InputGestureText="F3"
                           ToolTip="See the active bindings and the virtual controllers move while you use your controls" />
                 <Separator />
-                <MenuItem Header="Follow Windows (light or dark)" IsCheckable="True" IsChecked="{Binding ThemeSystem, Mode=OneWay}" Click="ThemeSystem_Click" />
-                <MenuItem Header="Light" IsCheckable="True" IsChecked="{Binding ThemeLight, Mode=OneWay}" Click="ThemeLight_Click" />
-                <MenuItem Header="Dark" IsCheckable="True" IsChecked="{Binding ThemeDark, Mode=OneWay}" Click="ThemeDark_Click" />
+                <MenuItem Header="Group profiles by game type" IsCheckable="True" IsChecked="{Binding GroupProfilesByType}" />
+                <MenuItem Header="_Theme">
+                    <MenuItem Header="Follow Windows (light or dark)" IsCheckable="True" IsChecked="{Binding ThemeSystem, Mode=OneWay}" Click="ThemeSystem_Click" />
+                    <MenuItem Header="Light" IsCheckable="True" IsChecked="{Binding ThemeLight, Mode=OneWay}" Click="ThemeLight_Click" />
+                    <MenuItem Header="Dark" IsCheckable="True" IsChecked="{Binding ThemeDark, Mode=OneWay}" Click="ThemeDark_Click" />
+                </MenuItem>
             </MenuItem>
             <MenuItem Header="_Settings">
-                <MenuItem Header="Device slots and extra players…" Click="DeviceSlots_Click"
-                          ToolTip="Bindings can read a slot (&quot;P1 stick&quot;) instead of one exact controller; extra players are UCR's shadow devices" />
-                <Separator />
                 <MenuItem Header="Start mapping when UCR-Next starts" IsCheckable="True" IsChecked="{Binding StartMappingOnLaunch}" />
-                <MenuItem Header="Show tray icon" IsCheckable="True" IsChecked="{Binding ShowTrayIcon}" Click="TraySetting_Click" />
-                <MenuItem Header="Keep running in the tray when the window is closed" IsCheckable="True" IsChecked="{Binding CloseToTray}" />
-                <MenuItem Header="Minimize to the tray (not the taskbar)" IsCheckable="True" IsChecked="{Binding MinimizeToTray}"
-                          ToolTip="Minimizing hides the window; double-click the tray icon to bring it back. Needs the tray icon." />
-                <MenuItem Header="Play profile activation sounds" IsCheckable="True" IsChecked="{Binding PlayActivationSounds}"
-                          ToolTip="Each profile can have a sound (Profile settings) that plays when it becomes active" />
-                <MenuItem Header="Open the live view when a profile turns on" IsCheckable="True" IsChecked="{Binding OpenLiveViewOnActivation}"
-                          ToolTip="Only while the UCR-Next window is in front, so it never pops up over a game" />
-                <Separator />
                 <MenuItem Header="Start with Windows (hidden)">
                     <MenuItem Header="Off" IsCheckable="True" IsChecked="{Binding AutostartOff, Mode=OneWay}" Click="AutostartOff_Click" />
                     <MenuItem Header="At logon" IsCheckable="True" IsChecked="{Binding AutostartLogon, Mode=OneWay}" Click="AutostartLogon_Click" />
                     <MenuItem Header="At logon, as administrator (for games running as admin)" IsCheckable="True"
                               IsChecked="{Binding AutostartElevated, Mode=OneWay}" Click="AutostartElevated_Click" />
                 </MenuItem>
-                <Separator />
+                <MenuItem Header="Tray icon">
+                    <MenuItem Header="Show tray icon" IsCheckable="True" IsChecked="{Binding ShowTrayIcon}" Click="TraySetting_Click" />
+                    <MenuItem Header="Keep running in the tray when the window is closed" IsCheckable="True" IsChecked="{Binding CloseToTray}" />
+                    <MenuItem Header="Minimize to the tray (not the taskbar)" IsCheckable="True" IsChecked="{Binding MinimizeToTray}"
+                              ToolTip="Minimizing hides the window; double-click the tray icon to bring it back. Needs the tray icon." />
+                </MenuItem>
+                <MenuItem Header="When a profile turns on">
+                    <MenuItem Header="Play its activation sound" IsCheckable="True" IsChecked="{Binding PlayActivationSounds}"
+                              ToolTip="Each profile can have a sound (Profile settings) that plays when it becomes active" />
+                    <MenuItem Header="Open the live view" IsCheckable="True" IsChecked="{Binding OpenLiveViewOnActivation}"
+                              ToolTip="Only while the UCR-Next window is in front, so it never pops up over a game" />
+                </MenuItem>
+                <Separator Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                <MenuItem Header="Device slots and extra players…" Click="DeviceSlots_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}"
+                          ToolTip="Bindings can read a slot (&quot;P1 stick&quot;) instead of one exact controller; extra players are UCR's shadow devices" />
                 <MenuItem Header="Use Interception driver (per-device keyboard/mouse, restart required)" IsCheckable="True"
-                          IsChecked="{Binding UseInterception}" />
+                          IsChecked="{Binding UseInterception}" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
             </MenuItem>
             <MenuItem Header="_Help">
-                <MenuItem Header="Command-line usage" Click="CliHelp_Click" />
+                <MenuItem Header="User guide (README)" Click="Guide_Click" />
                 <MenuItem Header="Driver and device status" Click="Details_Click" />
+                <MenuItem Header="Command-line usage" Click="CliHelp_Click" />
             </MenuItem>
         </Menu>
 
@@ -90,6 +101,9 @@
                            VerticalAlignment="Center" AutomationProperties.Name="Live view"
                            ToolTip="See the bindings and virtual controllers move while you use your controls (F3)" />
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:ToggleSwitch IsChecked="{Binding AdvancedMode}" Content="Advanced" Margin="0,0,14,0" VerticalAlignment="Center"
+                                     AutomationProperties.Name="Advanced options"
+                                     ToolTip="Off (Simple): only the everyday options. On: groups, clipboard, binding modes, anti-deadzone, device slots and more." />
                     <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoCommand}" AutomationProperties.Name="Undo" ToolTip="Undo (Ctrl+Z)" />
                     <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowRedo24}" Command="{Binding RedoCommand}" AutomationProperties.Name="Redo" ToolTip="Redo (Ctrl+Y)" />
                     <ui:Button Icon="{ui:SymbolIcon ArrowCounterclockwise24}" Content="Revert" Command="{Binding RevertCommand}" Margin="6,0,0,0"
@@ -159,8 +173,8 @@
                             <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Wand24}" Click="Wizard_Click" AutomationProperties.Name="New profile with the wizard" ToolTip="New profile with the wizard (step by step)" />
                             <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Add24}" Click="AddProfile_Click" AutomationProperties.Name="New profile" ToolTip="New empty profile" />
                             <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon DocumentCopy24}" Click="DuplicateProfile_Click" AutomationProperties.Name="Duplicate profile" ToolTip="Duplicate profile (Ctrl+D)" />
-                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Copy24}" Click="CopyProfile_Click" AutomationProperties.Name="Copy profile to the clipboard" ToolTip="Copy profile to the clipboard (Ctrl+C)" />
-                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ClipboardPaste24}" Click="Paste_Click" AutomationProperties.Name="Paste a profile or bindings" ToolTip="Paste a profile or bindings (Ctrl+V)" />
+                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Copy24}" Click="CopyProfile_Click" AutomationProperties.Name="Copy profile to the clipboard" ToolTip="Copy profile to the clipboard (Ctrl+C)" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ClipboardPaste24}" Click="Paste_Click" AutomationProperties.Name="Paste a profile or bindings" ToolTip="Paste a profile or bindings (Ctrl+V)" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
                             <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Delete24}" Click="DeleteProfile_Click" AutomationProperties.Name="Delete profile" ToolTip="Delete profile (Del) — can be undone until you save" />
                         </StackPanel>
                         <TextBlock Text="Profiles" Style="{StaticResource SectionTitle}" />
@@ -261,10 +275,10 @@
                     <DockPanel DockPanel.Dock="Top" Margin="2,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <ui:Button Icon="{ui:SymbolIcon Add24}" Content="Binding" Click="AddBinding_Click" ToolTip="Add a binding and press the input to use" />
-                            <ui:Button Icon="{ui:SymbolIcon GroupList24}" Content="Group" Click="AddGroup_Click" ToolTip="New group: give it a name and colour, e.g. the controller its bindings belong to" />
-                            <ui:Button Icon="{ui:SymbolIcon XboxController24}" Content="Group by controller" Click="AutoGroup_Click"
+                            <ui:Button Icon="{ui:SymbolIcon GroupList24}" Content="Group" Click="AddGroup_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" ToolTip="New group: give it a name and colour, e.g. the controller its bindings belong to" />
+                            <ui:Button Icon="{ui:SymbolIcon XboxController24}" Content="Group by controller" Click="AutoGroup_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}"
                                        ToolTip="Put every binding that isn't in a group into a group per input device" />
-                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ClipboardPaste24}" Click="Paste_Click" AutomationProperties.Name="Paste bindings into this profile" ToolTip="Paste bindings into this profile" />
+                            <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ClipboardPaste24}" Click="Paste_Click" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" AutomationProperties.Name="Paste bindings into this profile" ToolTip="Paste bindings into this profile" />
                         </StackPanel>
                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
                                  Margin="0,0,10,0" ToolTip="Profile name" />
@@ -586,8 +600,24 @@
                                           IsTextSearchEnabled="True" TextSearch.TextPath="Display" />
                             </StackPanel>
 
-                            <TextBlock Text="Mode" Style="{StaticResource Faint}" Margin="0,8,0,0" />
-                            <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" />
+                            <StackPanel>
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Style.Triggers>
+                                            <!-- Simple mode: the mode picker only shows for bindings that aren't plain Direct. -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding Simple, Source={x:Static local:UiMode.Current}}" Value="True" />
+                                                    <Condition Binding="{Binding Mode}" Value="Direct" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock Text="Mode" Style="{StaticResource Faint}" Margin="0,8,0,0" />
+                                <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" />
+                            </StackPanel>
                             <TextBlock Text="{Binding ModeHint}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,2,0,0" />
 
                             <!-- Response curve -->
@@ -616,9 +646,9 @@
                                     <TextBlock Text="Deadzone" VerticalAlignment="Center" ToolTip="Travel around the centre that is ignored" />
                                     <Slider Grid.Column="1" Minimum="0" Maximum="0.9" Value="{Binding Deadzone}" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding Deadzone, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right" />
-                                    <TextBlock Grid.Row="1" Text="Anti-deadzone" VerticalAlignment="Center" ToolTip="Smallest output once you leave the deadzone (gets past a game's own deadzone)" />
-                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="0.9" Value="{Binding AntiDeadzone}" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AntiDeadzone, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                                    <TextBlock Grid.Row="1" Text="Anti-deadzone" VerticalAlignment="Center" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" ToolTip="Smallest output once you leave the deadzone (gets past a game's own deadzone)" />
+                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="0" Maximum="0.9" Value="{Binding AntiDeadzone}" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding AntiDeadzone, StringFormat={}{0:P0}}" VerticalAlignment="Center" HorizontalAlignment="Right" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
                                     <TextBlock Grid.Row="2" Text="Sensitivity" VerticalAlignment="Center" Visibility="{Binding ShowSensitivity, Converter={StaticResource BoolToVis}}" />
                                     <Slider Grid.Row="2" Grid.Column="1" Minimum="0.1" Maximum="3" Value="{Binding Sensitivity}" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                                             Visibility="{Binding ShowLinearSensitivity, Converter={StaticResource BoolToVis}}" />
@@ -632,9 +662,25 @@
                                     <CheckBox Content="Full range" IsChecked="{Binding TriggerFullRange}" MinWidth="0" Margin="0,0,12,0"
                                               Visibility="{Binding CanUseFullRange, Converter={StaticResource BoolToVis}}"
                                               ToolTip="Use the whole axis travel for the trigger (pedals): fully released = 0%, fully pressed = 100%." />
+                                    <Border>
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <!-- Simple mode: only shown when it is already on (imported from UCR). -->
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Simple, Source={x:Static local:UiMode.Current}}" Value="True" />
+                                                            <Condition Binding="{Binding NonLinearSensitivity}" Value="False" />
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
                                     <CheckBox Content="UCR curve" IsChecked="{Binding NonLinearSensitivity}" MinWidth="0"
                                               Visibility="{Binding ShowSensitivity, Converter={StaticResource BoolToVis}}"
                                               ToolTip="UCR's non-linear sensitivity instead of a plain multiplier" />
+                                    </Border>
                                 </WrapPanel>
                             </StackPanel>
 
@@ -651,8 +697,8 @@
                                            ToolTip="To block it: bind it from 'any keyboard' (blocks it on all keyboards), or turn on Settings → Use Interception driver and bind it again (blocks it on that keyboard only)." />
                             </WrapPanel>
 
-                            <TextBlock Text="Group" Style="{StaticResource Faint}" Margin="0,10,0,0" />
-                            <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Owner.GroupChoices}" SelectedItem="{Binding Group}">
+                            <TextBlock Text="Group" Style="{StaticResource Faint}" Margin="0,10,0,0" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}" />
+                            <ComboBox Margin="0,2,0,0" ItemsSource="{Binding Owner.GroupChoices}" SelectedItem="{Binding Group}" Visibility="{Binding AdvancedVisibility, Source={x:Static local:UiMode.Current}}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type local:GroupVm}">
                                         <StackPanel Orientation="Horizontal">
