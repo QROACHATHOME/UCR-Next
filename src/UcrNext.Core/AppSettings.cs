@@ -21,6 +21,8 @@ public sealed class AppSettings
     public bool GroupProfilesByType { get; set; }
     /// <summary>Play each profile's activation sound (when it has one).</summary>
     public bool PlayActivationSounds { get; set; } = true;
+    /// <summary>Open the live view when a profile becomes active while the UCR-Next window is in front.</summary>
+    public bool OpenLiveViewOnActivation { get; set; } = true;
     /// <summary>"System" (follow Windows), "Light" or "Dark".</summary>
     public string Theme { get; set; } = "System";
     /// <summary>Your own name, notes and picture per device, by device id.</summary>

@@ -395,8 +395,6 @@ public sealed class UcrImporter
                 }
                 case "AxisToAxisIncrement":
                 {
-                    if (!P("RelativeContinue") && plugin.Element("RelativeContinue") is not null)
-                        notes.Add($"\"{m.Title}\": 'Continue Mode' off is treated as on (the output keeps moving while the axis is held)");
                     double sens = D("Sensitivity", 100);
                     AddMode("", BindingMode.Increment, 0, Array.Empty<int>(), Out(0), new AxisSettings
                     {
@@ -406,7 +404,11 @@ public sealed class UcrImporter
                         NonLinearSensitivity = sens != 100 && !P("Linear"),
                         IncrementRate = D("RelativeSensitivity", 2),
                         CounterEffect = D("CounterEffect", 1.5),
+                        // UCR's default is on; only an explicit "false" turns it off.
+                        IncrementContinue = plugin.Element("RelativeContinue") is null || P("RelativeContinue"),
                     });
+                    notes.Add($"\"{m.Title}\": imported as 'Increment' — the output moves while the axis is held and stays where it is when released " +
+                              "(UCR's Axis to Axis Increment). For a normal analog pedal or stick, change the mode to Direct.");
                     break;
                 }
                 case "AxisMerger":

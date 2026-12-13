@@ -1006,6 +1006,15 @@ public sealed class MainViewModel : Observable
         set { _s.Settings.GroupProfilesByType = value; _s.SaveSettings(); Raise(); }
     }
 
+    public bool OpenLiveViewOnActivation
+    {
+        get => _s.Settings.OpenLiveViewOnActivation;
+        set { _s.Settings.OpenLiveViewOnActivation = value; _s.SaveSettings(); Raise(); }
+    }
+
+    /// <summary>Raised on the UI thread with the names of profiles that just became active.</summary>
+    public event Action<IReadOnlyList<string>>? ProfilesActivated;
+
     public bool PlayActivationSounds
     {
         get => _s.Settings.PlayActivationSounds;
@@ -1043,7 +1052,10 @@ public sealed class MainViewModel : Observable
         var now = IsMapping ? _s.Engine.ActiveProfileIds.ToHashSet() : new HashSet<Guid>();
         var started = now.Where(id => !_wasActive.Contains(id)).ToList();
         _wasActive = now;
-        if (started.Count == 0 || !PlayActivationSounds) return;
+        if (started.Count == 0) return;
+        var names = started.Select(id => Profiles.FirstOrDefault(x => x.Model.Id == id)?.Name).OfType<string>().ToList();
+        if (names.Count > 0) ProfilesActivated?.Invoke(names);
+        if (!PlayActivationSounds) return;
         var p = started.Select(id => Profiles.FirstOrDefault(x => x.Model.Id == id)).FirstOrDefault(x => x?.HasSound == true);
         if (p is not null) PlaySound(p.ActivationSound);
     }

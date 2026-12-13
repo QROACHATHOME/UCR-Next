@@ -288,6 +288,8 @@ public sealed class AxisSettings
     public double IncrementRate { get; set; } = 2;
     /// <summary>Increment: multiplier when the input moves back toward centre against the output.</summary>
     public double CounterEffect { get; set; } = 1.5;
+    /// <summary>Increment: keep moving while the input is held (UCR "Continue Mode"). Off = move only when the input changes.</summary>
+    public bool IncrementContinue { get; set; } = true;
 
     /// <summary>Button input: each press switches the output on, the next press off.</summary>
     public bool Toggle { get; set; }

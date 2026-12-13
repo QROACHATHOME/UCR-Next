@@ -41,6 +41,7 @@ public sealed class MappingEngine
         public long LastTickMs = long.MinValue;
         public bool Toggled, Initialized, Touched;
         public double FirstV = double.NaN;
+        public double LastRaw = double.NaN;
     }
 
     private static readonly HashSet<InputRef> NoBlocks = new();
@@ -84,6 +85,7 @@ public sealed class MappingEngine
     private string[] _waitingNames = Array.Empty<string>();
     private readonly Dictionary<int, VJoyState> _lastVJoy = new();
     private double _mouseRemX, _mouseRemY;
+    private LiveValue[] _live = Array.Empty<LiveValue>();
     private bool _active = true;
     private volatile string? _foreground;
 
@@ -223,8 +225,19 @@ public sealed class MappingEngine
             {
                 var b = _bindings[i];
                 if (b.Mode is BindingMode.SetState or BindingMode.DefaultValue || !Allowed(i)) continue;
-                if (!Evaluate(b, now, out bool pressed, out double v)) continue;
+                bool capture = LiveCapture;
+                if (!Evaluate(b, now, out bool pressed, out double v))
+                {
+                    if (capture) Live(i) = default;
+                    continue;
+                }
                 var o = b.Output!;
+                if (capture)
+                {
+                    // Delta inputs are consumed when read, so show the binding's value for them instead.
+                    double inV = b.Input!.Kind == InputKind.Delta ? v : Read(b.Input);
+                    Live(i) = new LiveValue(inV, o.IsTrigger ? Math.Max(0, v) : v, pressed, true);
+                }
 
                 if (o.Kind is OutputKind.Button or OutputKind.Pov)
                 {
@@ -293,6 +306,46 @@ public sealed class MappingEngine
             ApplyPads(pads, _lastPads, _padsNeeded, false);
             ApplyPads(ds4, _lastDs4, _ds4Needed, true);
             ApplyVJoy(vjoy);
+        }
+    }
+
+    // ------------------------------------------------------------------ live view
+
+    /// <summary>
+    /// When true, every tick records each active binding's input and output value for
+    /// <see cref="GetLiveSnapshot"/>. Off by default (the live view turns it on while it is shown).
+    /// </summary>
+    public volatile bool LiveCapture;
+
+    private ref LiveValue Live(int i)
+    {
+        if (_live.Length != _bindings.Length) _live = new LiveValue[_bindings.Length];
+        return ref _live[i];
+    }
+
+    /// <summary>A copy of what the engine is doing right now: the active bindings with their values and every output.</summary>
+    public LiveSnapshot GetLiveSnapshot()
+    {
+        lock (_gate)
+        {
+            var rows = new List<LiveBinding>(_bindings.Length);
+            for (int i = 0; i < _bindings.Length; i++)
+            {
+                var b = _bindings[i];
+                var lv = i < _live.Length ? _live[i] : default;
+                rows.Add(new LiveBinding(b.Id, _owners[i].Name, b.Name, b.Mode, b.Input, b.Output, lv.Input, lv.Output, lv.Pressed, lv.Valid, Allowed(i)));
+            }
+            static Dictionary<int, PadState> CopyPads(Dictionary<int, PadState> src) =>
+                src.ToDictionary(kv => kv.Key, kv => { var c = PadState.Like(kv.Value); c.CopyFrom(kv.Value); return c; });
+            return new LiveSnapshot(
+                _active,
+                _activeNames,
+                rows,
+                CopyPads(_lastPads),
+                CopyPads(_lastDs4),
+                _lastVJoy.ToDictionary(kv => kv.Key, kv => kv.Value.Clone()),
+                _keysDown.ToArray(),
+                _mouseDown.ToArray());
         }
     }
 
@@ -460,6 +513,13 @@ public sealed class MappingEngine
                 inV = Math.Clamp(AxisProcessor.ApplySensitivity(inV, s), -1, 1);
                 double dtTicks = st.LastTickMs == long.MinValue ? 0 : (now - st.LastTickMs) / 10.0; // UCR steps every 10 ms
                 st.LastTickMs = now;
+                if (!s.IncrementContinue)
+                {
+                    // UCR without Continue Mode: one step per input report, i.e. only when the input changes.
+                    bool changed = inV != st.LastRaw;
+                    st.LastRaw = inV;
+                    dtTicks = changed && inV != 0 ? 1 : 0;
+                }
                 if (Math.Sign(inV) != Math.Sign(st.Out) && Math.Abs(inV) < Math.Abs(st.LastIn))
                     inV *= Math.Truncate(s.CounterEffect); // UCR casts the counter effect to an integer
                 st.Out = Math.Clamp(st.Out + inV * (s.IncrementRate / 100.0) * dtTicks, -1, 1);

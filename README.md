@@ -45,6 +45,9 @@ to the input it sends.
   exported, and bindings can be sorted into named, coloured groups.
 - **Know your devices.** Each device shows the product name it reports. A device lights up when you press
   something on it, and you can give it your own name, notes and picture.
+- **Live view.** See what a profile is doing while you use your controls: the virtual Xbox / DualShock 4
+  pads with moving sticks and filling triggers, vJoy axis bars, and every active binding as an input bar →
+  output bar. An analog control whose output only jumps between two values is flagged *on/off only*.
 - **Arcade panel view.** Import your panel from LED-Next, link each control by pressing it, watch controls light
   up live, and see or edit what each control does in any profile.
 - **Built for cabinets and launchers:**
@@ -266,6 +269,28 @@ Exit code 0 = OK, 1 = error or UCR-Next not running, 2 = usage error. Handy for 
 launchers (e.g. HyperSpin/RocketLauncher pre-launch commands) and Stream Deck buttons:
 `ucrnext solo "Racing Wheel" && ucrnext start`.
 
+## Live view (View → Live view…, F3)
+
+The **Live view** button next to the mapping switch shows what the active profiles are doing right now —
+no need for Windows' game controller panel to check a binding:
+
+- **Virtual controllers (what games see):** each Xbox 360 pad and DualShock 4 that UCR-Next has plugged
+  in is drawn with its sticks (a dot moves inside the ring), triggers (bars fill from 0 to 100 %) and
+  buttons (light up). Each vJoy device shows its eight axes as bars plus the buttons and POV hats held.
+  Keys and mouse buttons held by bindings are listed at the top.
+- **Active bindings:** every binding of the active profiles as *input bar → output bar*: centred bars for
+  sticks and axes, filling bars for triggers and pedals, lamps for buttons. Bindings switched off by their
+  *only while states* are dimmed, and a missing device shows *input not available*.
+- **On/off check:** while you move an analog control, the row says **✓ analog** when the output follows
+  smoothly, or **⚠ on/off only** when the input goes through many positions but the output only jumps
+  between two values — a pedal or stick that has become digital (e.g. a button mode, the Increment mode,
+  or a very high linear sensitivity). *Reset the on/off checks* starts over after you change a setting.
+- **When a profile turns on** while the UCR-Next window is in front, the live view opens by itself
+  (*Settings → Open the live view when a profile turns on*); with that setting off, a banner says which
+  profile became active, with a *Show live view* button. Neither ever appears over a game.
+
+The engine only records these values while the live view is open.
+
 ## Arcade panel (View → Arcade panel…, F2)
 
 Your control panel as it really looks, for linking and checking controls at the cabinet:
@@ -360,6 +385,7 @@ use *File → Import UCR profiles…*, or `ucrnext import path\to\context.xml`.
 | Block flag on inputs | *Block* on keyboard/mouse bindings |
 | Plugin filters | *Only while states* on the bindings; Button/Axis to Filter become *SetState* bindings. Unlike UCR, a binding switched off by a state releases its output instead of freezing it |
 | Events | mouse wheel up/down/left/right: Button to Event → wheel output (one notch per press/release), Event to Button → a pulse of the hold time |
+| Axis to Axis Increment, *Continue Mode* on / off | *Increment* mode: on = the output keeps moving while the axis is held; off = it moves one step each time the axis changes (the binding's *Keep moving while held* setting). The import report points these bindings out, because a pedal or stick in this mode never returns by itself — use *Direct* for a normal analog pedal |
 | Not converted (reported) | unknown third-party plugins |
 
 ## Replacing UCR.exe (frontends keep working)

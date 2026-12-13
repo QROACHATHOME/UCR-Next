@@ -24,7 +24,14 @@ public partial class MainWindow : Window
         _vm = vm;
         _app = app;
         DataContext = vm;
-        PreviewKeyDown += (_, e) => { if (e.Key == Key.F2) { ShowPanel(); e.Handled = true; } };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F2) { ShowPanel(); e.Handled = true; }
+            else if (e.Key == Key.F3) { ShowLive(); e.Handled = true; }
+        };
+        vm.ProfilesActivated += OnProfilesActivated;
+        _bannerTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); ActivationBanner.Visibility = Visibility.Collapsed; };
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Selected)) AnimateProfileSwitch(); };
         StateChanged += OnStateChanged;
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.GroupProfilesByType)) ApplyProfileGrouping(); };
@@ -125,6 +132,42 @@ public partial class MainWindow : Window
     private void TraySetting_Click(object sender, RoutedEventArgs e) => _app.ApplyTraySetting();
 
     private PanelWindow? _panel;
+    private LiveWindow? _live;
+    private readonly System.Windows.Threading.DispatcherTimer _bannerTimer;
+
+    private void Live_Click(object sender, RoutedEventArgs e) => ShowLive();
+
+    private void ShowLive()
+    {
+        ActivationBanner.Visibility = Visibility.Collapsed;
+        if (_live is null)
+        {
+            _live = new LiveWindow(_vm) { Owner = this };
+            _live.Closed += (_, _) => _live = null;
+        }
+        _live.Show();
+        if (_live.WindowState == WindowState.Minimized) _live.WindowState = WindowState.Normal;
+        _live.Activate();
+    }
+
+    private void DismissBanner_Click(object sender, RoutedEventArgs e) { _bannerTimer.Stop(); ActivationBanner.Visibility = Visibility.Collapsed; }
+
+    /// <summary>
+    /// A profile just became active. Only while UCR-Next is in front (one of its windows is active):
+    /// show the banner, or open the live view if that setting is on. Never pops up over a game.
+    /// </summary>
+    private void OnProfilesActivated(IReadOnlyList<string> names)
+    {
+        bool inFront = IsActive || OwnedWindows.Cast<Window>().Any(w => w.IsActive);
+        if (!inFront || !IsVisible || WindowState == WindowState.Minimized) return;
+        ActivationText.Text = (names.Count == 1 ? $"\"{names[0]}\" is now active" : "Now active: " + string.Join(", ", names)) +
+                              " — use your controls to see it work.";
+        if (_vm.OpenLiveViewOnActivation && _live is null) { ShowLive(); return; }
+        if (_live is not null) return; // already watching
+        ActivationBanner.Visibility = Visibility.Visible;
+        _bannerTimer.Stop();
+        _bannerTimer.Start();
+    }
 
     private void Panel_Click(object sender, RoutedEventArgs e) => ShowPanel();
 

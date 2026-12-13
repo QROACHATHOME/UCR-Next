@@ -30,6 +30,7 @@ public sealed class SettingsDialog : Window
         [nameof(AxisSettings.TimeoutMs)] = "ms without movement before returning to centre / releasing",
         [nameof(AxisSettings.Direction)] = "+1 = fires on positive movement, -1 = negative",
         [nameof(AxisSettings.IncrementRate)] = "UCR 'Sensitivity %' of Axis to Axis Increment",
+        [nameof(AxisSettings.IncrementContinue)] = "keep moving while held (UCR 'Continue Mode'); off = move only when the input changes",
         [nameof(AxisSettings.Toggle)] = "press once for on, again for off",
         [nameof(AxisSettings.PulseMs)] = "each press gives a press of exactly this long (0 = off)",
         [nameof(AxisSettings.PulseOnRelease)] = "with a pulse: fire when the button is let go",
@@ -58,6 +59,7 @@ public sealed class SettingsDialog : Window
         (BindingMode.SetState, "XEnd") => "Range to (-1..1)",
         (BindingMode.SetState, "Invert") => "Invert input",
         (_, "PulseMs") => "Pulse (ms)",
+        (_, "IncrementContinue") => "Keep moving while held",
         _ => Humanize(name),
     };
 
@@ -75,7 +77,7 @@ public sealed class SettingsDialog : Window
         BindingMode.DeltaToAxis => new[] { "DeltaMode", "DeltaSensitivity", "DeltaDeadzone", "TimeoutMs", "Invert" },
         BindingMode.DeltaToButtons => new[] { "Direction", "DeltaDeadzone", "TimeoutMs", "DebounceMs" },
         BindingMode.LongPress => new[] { "Component", "LongPressMs", "ShortPressMs" },
-        BindingMode.Increment => new[] { "Invert", "Deadzone", "Sensitivity", "NonLinearSensitivity", "IncrementRate", "CounterEffect" },
+        BindingMode.Increment => new[] { "Invert", "Deadzone", "Sensitivity", "NonLinearSensitivity", "IncrementRate", "CounterEffect", "IncrementContinue" },
         BindingMode.AxisMerger => new[] { "MergeMode", "Invert", "InvertY", "Deadzone", "Sensitivity", "NonLinearSensitivity", "ButtonThreshold" }
             .Concat(triggerOutput ? new[] { "TriggerFullRange" } : Array.Empty<string>()).ToArray(),
         BindingMode.AxisToDelta => new[] { "Invert", "Deadzone", "Sensitivity", "NonLinearSensitivity", "MinDelta", "MaxDelta" },
