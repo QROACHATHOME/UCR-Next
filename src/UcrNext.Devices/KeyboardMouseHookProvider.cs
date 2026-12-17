@@ -176,7 +176,7 @@ public sealed class KeyboardMouseHookProvider : IInputProvider, IDisposable
                     Volatile.Write(ref _keys[vk], down);
                     if (down) Volatile.Write(ref _keyLatch[vk], 1);
                     // Panic hotkey Ctrl+Alt+Pause: always passes through, raises the event.
-                    if (down && (vk == VK_PAUSE || vk == VK_CANCEL) && (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0 && (GetAsyncKeyState(VK_MENU) & 0x8000) != 0)
+                    if (down && (vk == VK_PAUSE || vk == VK_CANCEL) && Held(VK_CONTROL, 0xA2, 0xA3) && Held(VK_MENU, 0xA4, 0xA5))
                     {
                         try { PanicPressed?.Invoke(); } catch { }
                     }
@@ -246,6 +246,13 @@ public sealed class KeyboardMouseHookProvider : IInputProvider, IDisposable
     [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
 
     private const int VK_PAUSE = 0x13, VK_CANCEL = 0x03, VK_CONTROL = 0x11, VK_MENU = 0x12;
+
+    /// <summary>
+    /// True if the modifier is held. Uses what this hook saw (left or right key) as well as Windows' own
+    /// state, because a key this hook blocks never shows up in GetAsyncKeyState.
+    /// </summary>
+    private bool Held(int vk, int left, int right) =>
+        Volatile.Read(ref _keys[left]) || Volatile.Read(ref _keys[right]) || (GetAsyncKeyState(vk) & 0x8000) != 0;
     [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vKey);
     private const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14;
     private const int WM_KEYDOWN = 0x0100, WM_KEYUP = 0x0101, WM_SYSKEYDOWN = 0x0104, WM_SYSKEYUP = 0x0105;

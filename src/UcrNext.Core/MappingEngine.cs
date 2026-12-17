@@ -45,7 +45,7 @@ public sealed class MappingEngine
     public const double WheelNotchesPerTick = 0.08;
     public const int WheelNotch = 120;
 
-    private sealed record CompiledProfile(Guid Id, string Name, string[] Apps, DeviceMatch[] Skip, Binding[] Bindings, bool RequireDevices)
+    private sealed record CompiledProfile(Guid Id, string Name, string[] Apps, DeviceMatch[] Skip, Binding[] Bindings, bool RequireDevices, int[] BlockedKeys)
     {
         /// <summary>Named states (UCR filters) of this profile; set by SetState bindings.</summary>
         public Dictionary<string, bool> States { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -199,7 +199,8 @@ public sealed class MappingEngine
                 p.Applications.Where(a => !string.IsNullOrWhiteSpace(a)).Select(Profile.NormalizeExe).ToArray(),
                 p.SkipIfDevicesPresent.Select(m => new DeviceMatch { DeviceId = m.DeviceId, Name = m.Name }).ToArray(),
                 p.Bindings.Where(b => b.Enabled && b.IsComplete).Select(Clone).ToArray(),
-                p.RequireDevices))
+                p.RequireDevices,
+                p.BlockedKeys.Where(vk => vk is > 0 and < 256 && !NeverBlocked(vk)).Distinct().ToArray()))
             .ToArray();
         lock (_gate)
         {
@@ -825,6 +826,8 @@ public sealed class MappingEngine
         _padsNeeded = Needed(OutputTarget.Xbox360);
         _ds4Needed = Needed(OutputTarget.DualShock4);
         var blocks = _bindings.Where(b => b.Block && b.Input is not null).Select(b => b.Input!).ToHashSet();
+        foreach (var p in active)
+            foreach (int vk in p.BlockedKeys) blocks.Add(new InputRef(KeyboardDevice, InputKind.Button, vk));
         _blockCandidates = blocks.Count == 0 ? NoBlocks : blocks;
         _blocked = _active ? _blockCandidates : NoBlocks;
     }
@@ -852,6 +855,15 @@ public sealed class MappingEngine
 
     /// <summary>"Any keyboard" / "any mouse" (the hooks) are always there.</summary>
     private static bool AlwaysPresent(string deviceId) => deviceId is "keyboard" or "mouse";
+
+    /// <summary>Device id of "any keyboard" (the keyboard hook).</summary>
+    public const string KeyboardDevice = "keyboard";
+
+    /// <summary>Keys a profile's blocked-key list can't block: Pause (part of the Ctrl+Alt+Pause emergency stop).</summary>
+    public static bool NeverBlocked(int vk) => vk is 0x13 or 0x03;
+
+    /// <summary>Keys blocked right now because of the active profiles' blocked-key lists and bindings (for status and tests).</summary>
+    public IReadOnlyCollection<InputRef> BlockedInputs => _blocked;
 
     private static bool IsPresent(string deviceId, HashSet<string> present) =>
         AlwaysPresent(deviceId) || present.Contains(deviceId);

@@ -447,6 +447,12 @@ public sealed class Profile
     public string GameType { get; set; } = "";
     /// <summary>Sound file (wav, mp3, wma…) played each time the profile becomes active while mapping is on. Empty = none.</summary>
     public string ActivationSound { get; set; } = "";
+    /// <summary>
+    /// Keyboard keys (Windows virtual-key codes, from any keyboard) that must not reach other programs while
+    /// this profile is active and mapping is on, e.g. panel keys an emulator would otherwise act on.
+    /// Keys sent by UCR-Next itself always get through.
+    /// </summary>
+    public List<int> BlockedKeys { get; set; } = new();
     public List<Binding> Bindings { get; set; } = new();
     /// <summary>Groups the bindings are organised in (in display order).</summary>
     public List<BindingGroup> Groups { get; set; } = new();

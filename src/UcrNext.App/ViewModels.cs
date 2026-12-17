@@ -535,7 +535,8 @@ public sealed class ProfileVm : Observable
 
     public ProfileVm(Profile model, Action<ProfileVm> changed, Action<ProfileVm> enabledChanged)
     {
-        Model = model; _changed = changed; _enabledChanged = enabledChanged;
+        Model = model; _enabledChanged = enabledChanged;
+        _changed = vm => { Raise(nameof(BlockedKeysSummary)); changed(vm); };
         _ungrouped = new GroupVm(this, null);
         foreach (var b in model.Bindings) Bindings.Add(NewBindingVm(b));
         foreach (var d in model.SkipIfDevicesPresent) SkipDevices.Add(d);
@@ -829,6 +830,72 @@ public sealed class ProfileVm : Observable
         var copies = ProfileCopy.PasteBindings(Model, new[] { vm.Model }, Model.Groups);
         foreach (var c in copies) c.Name = vm.Model.Name + " (copy)";
         ShowAddedBindings(copies);
+    }
+
+    // ---- Keyboard: blocked and swapped keys ----
+
+    /// <summary>What a key from any keyboard does in this profile.</summary>
+    public enum KeyAction { PassThrough, Block, SendInstead }
+
+    /// <summary>A binding "this key (any keyboard) → another key", which the keyboard view shows and edits as a swap.</summary>
+    public static bool IsKeySwap(Binding b, int vk) =>
+        b.Input is { } i && i.DeviceId == KeyboardMouseHookProvider.KeyboardId && i.Kind == InputKind.Button && i.Index == vk &&
+        b.Mode == BindingMode.Direct && b.Output?.Target == OutputTarget.Keyboard;
+
+    public BindingVm? KeySwap(int vk) => Bindings.FirstOrDefault(b => IsKeySwap(b.Model, vk));
+
+    /// <summary>"Blocked: Tab, 5 · swapped: 1 → Enter" for the profile settings.</summary>
+    public string BlockedKeysSummary
+    {
+        get
+        {
+            var blocked = Model.BlockedKeys.Select(VirtualKeys.Name).ToList();
+            var swaps = Model.Bindings.Where(b => b.Enabled && b.Block && b.Input is { } i && IsKeySwap(b, i.Index))
+                .Select(b => VirtualKeys.Name(b.Input!.Index) + " → " + VirtualKeys.Name(b.Output!.Index)).ToList();
+            if (blocked.Count == 0 && swaps.Count == 0) return "None: games get every key.";
+            var parts = new List<string>();
+            if (blocked.Count > 0) parts.Add("Blocked: " + string.Join(", ", blocked));
+            if (swaps.Count > 0) parts.Add("swapped: " + string.Join(", ", swaps));
+            return string.Join(" · ", parts);
+        }
+    }
+
+    public KeyAction ActionOf(int vk) =>
+        KeySwap(vk) is { } s && s.Model.Enabled && s.Model.Block ? KeyAction.SendInstead
+        : Model.BlockedKeys.Contains(vk) ? KeyAction.Block
+        : KeyAction.PassThrough;
+
+    /// <summary>
+    /// Lets a key through, blocks it, or blocks it and sends <paramref name="sendInstead"/> in its place
+    /// (a normal binding with Block on, so it also shows in the bindings list).
+    /// </summary>
+    public void SetKeyAction(int vk, KeyAction action, int sendInstead = 0)
+    {
+        var swap = KeySwap(vk);
+        bool listed = Model.BlockedKeys.Contains(vk);
+        switch (action)
+        {
+            case KeyAction.PassThrough:
+                Model.BlockedKeys.RemoveAll(k => k == vk);
+                if (swap is not null) { RemoveBinding(swap); return; }
+                break;
+            case KeyAction.Block:
+                if (!listed) { Model.BlockedKeys.Add(vk); Model.BlockedKeys.Sort(); }
+                if (swap is not null) { RemoveBinding(swap); return; }
+                break;
+            case KeyAction.SendInstead:
+                Model.BlockedKeys.RemoveAll(k => k == vk); // the swap binding blocks it
+                swap ??= AddBinding();
+                string from = VirtualKeys.Name(vk), to = VirtualKeys.Name(sendInstead);
+                if (swap.Model.Input is null) swap.SetInput(new InputRef(KeyboardMouseHookProvider.KeyboardId, InputKind.Button, vk, "Key " + from));
+                swap.Model.Enabled = true;
+                swap.SelectedOutput = new OutputOption(OutputRef.Key(sendInstead));
+                swap.Block = true;
+                if (swap.Name is "" or "New binding" || swap.Name.StartsWith("Key ") || swap.Name.Contains(" → "))
+                    swap.Name = $"{from} → {to}"; // keep a name the user gave it
+                return;
+        }
+        _changed(this);
     }
 
     public void RemoveBinding(BindingVm vm)

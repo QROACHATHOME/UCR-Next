@@ -800,6 +800,7 @@ public sealed class UcrImportResult
                 p.RequireDevices = old.RequireDevices;
                 p.GameType = old.GameType;
                 p.ActivationSound = old.ActivationSound;
+                p.BlockedKeys = old.BlockedKeys;
                 // Keep the user's groups: a re-imported binding with the same name and input stays in its group.
                 p.Groups = old.Groups;
                 foreach (var b in p.Bindings)

@@ -29,6 +29,7 @@ public partial class MainWindow : Window
             if (e.Key == Key.F2) { ShowPanel(); e.Handled = true; }
             else if (e.Key == Key.F3) { ShowLive(); e.Handled = true; }
             else if (e.Key == Key.F4) { ShowHealth(); e.Handled = true; }
+            else if (e.Key == Key.F5) { ShowKeyboard(); e.Handled = true; }
             else if (e.Key == Key.Escape && _vm.SelectedBinding is not null && !IsDropDownOpen(e.OriginalSource as DependencyObject))
             {
                 _vm.SelectedBinding = null;
@@ -251,6 +252,22 @@ public partial class MainWindow : Window
     private HealthWindow? _health;
 
     private void Health_Click(object sender, RoutedEventArgs e) => ShowHealth();
+
+    private KeyboardWindow? _keyboard;
+
+    private void Keyboard_Click(object sender, RoutedEventArgs e) => ShowKeyboard();
+
+    private void ShowKeyboard()
+    {
+        if (_keyboard is null)
+        {
+            _keyboard = new KeyboardWindow(_vm) { Owner = this };
+            _keyboard.Closed += (_, _) => _keyboard = null;
+        }
+        _keyboard.Show();
+        if (_keyboard.WindowState == WindowState.Minimized) _keyboard.WindowState = WindowState.Normal;
+        _keyboard.Activate();
+    }
 
     private void ShowHealth()
     {

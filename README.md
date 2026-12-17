@@ -128,6 +128,8 @@ the drivers you need (see Requirements):
   has its own states; a binding that is switched off by a state releases its output.
 - **Blocking**: tick *Block* on a keyboard/mouse binding and the original key/button no longer
   reaches other programs while mapping is on (any device via hooks, one device via Interception)
+- **Block and swap keys on a keyboard** (*View → Keyboard: block and swap keys…*, F5): click keys on a
+  picture of a keyboard to block them, or swap them for other keys, per profile — see below
 - **Per-application profiles**: list programs (e.g. `game.exe`) on a profile and it is only active
   while one of them is in the foreground; profiles without programs are always active
 - **Skip while a device is connected**: e.g. a "pad as steering wheel" profile stays off — and creates
@@ -415,6 +417,28 @@ wheel, spinner and trackball all the way and press every button a few times.
 the total delay from a button to the game reacting (that needs a camera or special hardware); the USB report
 rate and UCR-Next's read rate are the parts that can be measured.
 
+## Keyboard: block and swap keys (View → Keyboard: block and swap keys…, F5)
+
+For games and emulators whose keys can't be changed, when your arcade panel sends other keys. The window
+shows a full keyboard for the profile picked at the top. Click a key — or press it, on the keyboard or on the
+panel, to find which key a panel button sends — and choose what games get:
+
+- **Let it through** — the game gets the key (the default).
+- **Block it** — the game never gets the key, e.g. a panel button that sends Tab, which would open MAME's menu.
+- **Block it and send another key instead** — then click (or press) the key the game should get, or pick it
+  from the list. This adds a normal binding *key → key* with *Block* on, so it also shows in the bindings list.
+
+Blocked keys are red, swapped keys blue with the key they send; keys this profile sends have a green outline,
+and keys other bindings read (e.g. a key → Xbox button) an amber one. Hover a key for details.
+
+- It only applies while the profile is active and mapping is on, and to keys from any keyboard (the hook).
+  To block keys of one keyboard only, use a binding with an Interception input.
+- Keys UCR-Next sends itself always get through, so a key can be blocked and still be sent by a binding.
+- Pause can't be blocked, and Ctrl+Alt+Pause keeps working even when Ctrl or Alt is blocked.
+- Keys are not blocked while a UCR-Next window is in front: try it in the game, or in Notepad.
+- Stored in the profile as `"BlockedKeys": [9, 53]` (Windows virtual-key codes); changes are saved with **Save**,
+  and **Undo** works as for any edit.
+
 ## Identical devices (two spinners, two sticks)
 
 Each joystick, mouse and keyboard gets an id made of its vendor and product number plus a key
@@ -453,6 +477,8 @@ Expand **Profile settings** above the bindings list:
   While any listed device is connected the profile is inactive and no virtual controller is created for
   it. Devices are matched by id (see *Identical devices* below) or by name. `ucrnext status` shows "Skipped (device connected)".
 - **Wait until its controllers are connected** — see above; `ucrnext status` shows "Waiting for their controllers".
+- **Blocked keys** — the keys games never get (or get as another key) while this profile is active; *Block or swap keys on a keyboard…*
+  opens the keyboard view (below).
 
 ### Virtual pads and leftover ("ghost") controllers
 

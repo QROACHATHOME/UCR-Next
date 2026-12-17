@@ -52,6 +52,8 @@
                           ToolTip="See the active bindings and the virtual controllers move while you use your controls" />
                 <MenuItem Header="Controller health check…" Click="Health_Click" InputGestureText="F4"
                           ToolTip="USB report rate, jitter, drift, range and worn buttons of your controllers, plus USB errors and disconnects" />
+                <MenuItem Header="Keyboard: block and swap keys…" Click="Keyboard_Click" InputGestureText="F5"
+                          ToolTip="Pick on a keyboard which keys games never get, or get as another key, while the selected profile is active" />
                 <Separator />
                 <MenuItem Header="Group profiles by game type" IsCheckable="True" IsChecked="{Binding GroupProfilesByType}" />
                 <MenuItem Header="_Theme">
@@ -324,6 +326,7 @@
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <!-- Game type -->
@@ -404,6 +407,17 @@
                             <CheckBox Grid.Row="10" Grid.Column="2" VerticalAlignment="Top" IsChecked="{Binding RequireDevices}"
                                       Content="Wait until its controllers are connected"
                                       ToolTip="Real pads then keep their Xbox slots, because a virtual pad never takes a slot ahead of them." />
+                            <Separator Grid.Row="11" Grid.ColumnSpan="3" Margin="0,14" Opacity="0.5" />
+
+                            <!-- Blocked and swapped keys -->
+                            <StackPanel Grid.Row="12" Grid.Column="0">
+                                <TextBlock Text="Blocked keys" FontWeight="SemiBold" />
+                                <TextBlock Text="Keys games never get (or get as another key) while this profile is active — for emulators whose keys can't be changed." Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="12" Grid.Column="2">
+                                <TextBlock Text="{Binding BlockedKeysSummary}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                                <Button HorizontalAlignment="Left" Content="Block or swap keys on a keyboard…" Click="Keyboard_Click" ToolTip="F5" />
+                            </StackPanel>
                         </Grid>
                         </ScrollViewer>
                     </Expander>
