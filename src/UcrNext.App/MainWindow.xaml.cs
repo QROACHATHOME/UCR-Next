@@ -505,6 +505,30 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    private void AddXboxPassThrough_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Selected is not { } profile || sender is not Button button) return;
+        var menu = new ContextMenu { PlacementTarget = button };
+        foreach (var d in _vm.Devices.Where(d => XboxPassThrough.IsXInput(d.DeviceId)))
+        {
+            string name = _vm.Catalog.Alias(d.DeviceId) ?? d.Name;
+            var item = new MenuItem { Header = $"{name}   ({d.DeviceId})" };
+            item.Click += (_, _) =>
+            {
+                int pad = profile.AddXboxPassThrough(d.DeviceId, name);
+                MessageBox.Show(this,
+                    $"Added 20 bindings that copy {name} onto virtual Xbox 360 P{pad + 1}" +
+                    (profile.SwapTriggers ? ", with LT and RT swapped." : ". Tick \"Swap left and right triggers\" to swap LT and RT.") +
+                    "\n\nThe game must not see the real controller as well: in HidHide's configuration client, add UCR-Next.exe " +
+                    "under Applications, tick the controller under Devices and turn on \"Enable device hiding\".",
+                    "Pass a real Xbox controller through", MessageBoxButton.OK, MessageBoxImage.Information);
+            };
+            menu.Items.Add(item);
+        }
+        if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "(no Xbox controller connected — turn it on first)", IsEnabled = false });
+        menu.IsOpen = true;
+    }
+
     private void RemoveSkipDevice_Click(object sender, RoutedEventArgs e)
     {
         if (_vm.Selected is { } profile && (sender as FrameworkElement)?.DataContext is DeviceMatch m) profile.RemoveSkipDevice(m);

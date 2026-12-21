@@ -1,0 +1,161 @@
+using System.Text.Json;
+
+namespace UcrNext.Core.Tests;
+
+/// <summary>Swapping a profile's triggers (pedals the other way round), and passing a real Xbox controller through.</summary>
+public class SwapTriggersTests
+{
+    private static readonly InputRef Left = new("fake", InputKind.Axis, 0), Right = new("fake", InputKind.Axis, 1);
+
+    private static Profile Pedals(bool swap, OutputTarget target = OutputTarget.Xbox360) => new()
+    {
+        Name = "Race",
+        SwapTriggers = swap,
+        Bindings =
+        {
+            new Binding { Name = "Left pedal", Input = Left, Output = new OutputRef(target, OutputKind.Axis, (int)XboxAxis.LeftTrigger), Settings = { TriggerFullRange = true } },
+            new Binding { Name = "Right pedal", Input = Right, Output = new OutputRef(target, OutputKind.Axis, (int)XboxAxis.RightTrigger), Settings = { TriggerFullRange = true } },
+            new Binding { Name = "Stick", Input = new InputRef("fake", InputKind.Axis, 2), Output = OutputRef.Xbox(XboxAxis.LeftX) },
+        },
+    };
+
+    private static (MappingEngine Engine, FakeInput Input, FakePad Pad) Run(Profile p)
+    {
+        var input = new FakeInput();
+        var pad = new FakePad();
+        var e = new MappingEngine(input, new FakeKm(), pad);
+        e.SetProfiles(new[] { p });
+        input.Values[Left] = 1;    // left pedal floored
+        input.Values[Right] = -1;  // right pedal released
+        input.Values[new InputRef("fake", InputKind.Axis, 2)] = 0.5;
+        e.Tick();
+        return (e, input, pad);
+    }
+
+    [Fact]
+    public void Off_the_pedals_drive_their_own_triggers()
+    {
+        var s = Run(Pedals(false)).Pad.Last[0];
+        Assert.Equal(1, s.Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(0, s.Axes[(int)XboxAxis.RightTrigger], 3);
+    }
+
+    [Fact]
+    public void On_the_game_gets_LT_and_RT_the_other_way_round()
+    {
+        var s = Run(Pedals(true)).Pad.Last[0];
+        Assert.Equal(0, s.Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(1, s.Axes[(int)XboxAxis.RightTrigger], 3);
+        Assert.Equal(0.5, s.Axes[(int)XboxAxis.LeftX], 3); // sticks are untouched
+    }
+
+    [Fact]
+    public void The_profile_keeps_its_bindings_as_they_were()
+    {
+        var p = Pedals(true);
+        Run(p);
+        Assert.Equal((int)XboxAxis.LeftTrigger, p.Bindings[0].Output!.Index);
+        Assert.Equal((int)XboxAxis.RightTrigger, p.Bindings[1].Output!.Index);
+    }
+
+    [Fact]
+    public void Switching_it_off_again_takes_effect_at_once()
+    {
+        var p = Pedals(true);
+        var (e, _, pad) = Run(p);
+        p.SwapTriggers = false;
+        e.SetProfiles(new[] { p });
+        e.Tick();
+        Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
+    }
+
+    [Fact]
+    public void A_button_on_a_trigger_is_swapped_too()
+    {
+        var key = new InputRef("fake", InputKind.Button, 5);
+        var p = new Profile { SwapTriggers = true, Bindings = { new Binding { Input = key, Output = OutputRef.Xbox(XboxAxis.RightTrigger), Settings = { ButtonAxisPressed = 1 } } } };
+        var input = new FakeInput();
+        var pad = new FakePad();
+        var e = new MappingEngine(input, new FakeKm(), pad);
+        e.SetProfiles(new[] { p });
+        input.Values[key] = 1;
+        e.Tick();
+        Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
+    }
+
+    [Fact]
+    public void DualShock4_swaps_L2_and_R2_analog_and_buttons()
+    {
+        var s = Run(Pedals(true, OutputTarget.DualShock4)).Pad.Ds4Last[0];
+        Assert.Equal(0, s.Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(1, s.Axes[(int)XboxAxis.RightTrigger], 3);
+        Assert.Equal(OutputRef.Ds4(Ds4Button.R2, 1), OutputRef.Ds4(Ds4Button.L2, 1).WithTriggersSwapped());
+        Assert.Equal(OutputRef.Ds4(Ds4Button.Cross), OutputRef.Ds4(Ds4Button.Cross).WithTriggersSwapped());
+    }
+
+    [Fact]
+    public void Only_the_profile_with_the_option_is_swapped()
+    {
+        var other = new InputRef("fake", InputKind.Axis, 7);
+        var p2 = new Profile { Name = "P2 pad", Bindings = { new Binding { Input = other, Output = OutputRef.Xbox(XboxAxis.LeftTrigger, 1), Settings = { TriggerFullRange = true } } } };
+        var input = new FakeInput();
+        var pad = new FakePad();
+        var e = new MappingEngine(input, new FakeKm(), pad);
+        e.SetProfiles(new[] { Pedals(true), p2 });
+        input.Values[Left] = 1; input.Values[Right] = -1; input.Values[other] = 1;
+        e.Tick();
+        Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
+        Assert.Equal(1, pad.Last[1].Axes[(int)XboxAxis.LeftTrigger], 3);
+    }
+
+    [Fact]
+    public void The_option_is_saved_with_the_profile()
+    {
+        var back = JsonSerializer.Deserialize<Profile>(JsonSerializer.Serialize(Pedals(true)))!;
+        Assert.True(back.SwapTriggers);
+        Assert.False(JsonSerializer.Deserialize<Profile>("{}")!.SwapTriggers); // older profiles: off
+    }
+
+    [Fact]
+    public void Pass_through_copies_every_control_of_the_real_pad()
+    {
+        var list = XboxPassThrough.Bindings("xinput:1", 0);
+        Assert.Equal(20, list.Count);
+        Assert.All(list, b => Assert.Equal("xinput:1", b.Input!.DeviceId));
+        Assert.Equal(14, list.Count(b => b.Input!.Kind == InputKind.Button));
+        Assert.Equal(Enum.GetValues<XboxButton>().Except(new[] { XboxButton.Guide }).OrderBy(x => x),
+            list.Where(b => b.Output!.Kind == OutputKind.Button).Select(b => (XboxButton)b.Output!.Index).OrderBy(x => x));
+        Assert.Equal(OutputRef.Xbox(XboxButton.A), list.Single(b => b.Input!.Kind == InputKind.Button && b.Input.Index == 10).Output);
+        Assert.Equal(OutputRef.Xbox(XboxAxis.RightTrigger), list.Single(b => b.Input!.Kind == InputKind.Trigger && b.Input.Index == 1).Output);
+        Assert.StartsWith("XInput #2", list[0].Input!.Label);
+    }
+
+    [Fact]
+    public void Pass_through_with_swap_gives_the_game_the_real_RT_as_LT()
+    {
+        var input = new FakePadInput();
+        var pad = new FakePad();
+        var e = new MappingEngine(input, new FakeKm(), pad);
+        var p = new Profile { SwapTriggers = true };
+        p.Bindings.AddRange(XboxPassThrough.Bindings("xinput:0", 0));
+        e.SetProfiles(new[] { p });
+        input.Values[new InputRef("xinput:0", InputKind.Trigger, 1)] = 0.8; // real RT
+        input.Values[new InputRef("xinput:0", InputKind.Button, 10)] = 1;   // real A
+        e.Tick();
+        Assert.Equal(0.8, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
+        Assert.True(pad.Last[0].Buttons[(int)XboxButton.A]);
+    }
+
+    private sealed class FakePadInput : IInputSource
+    {
+        public Dictionary<InputRef, double> Values { get; } = new();
+        public bool TryRead(InputRef input, out double value)
+        {
+            value = Values.TryGetValue(input, out var v) ? v : 0;
+            return true;
+        }
+    }
+}

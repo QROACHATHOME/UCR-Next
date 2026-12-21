@@ -533,6 +533,29 @@ public sealed class ProfileVm : Observable
         set { if (Model.RequireDevices == value) return; Model.RequireDevices = value; Raise(); _changed(this); }
     }
 
+    /// <summary>Swap the virtual pads' left and right triggers (LT ↔ RT, L2 ↔ R2) while this profile runs.</summary>
+    public bool SwapTriggers
+    {
+        get => Model.SwapTriggers;
+        set { if (Model.SwapTriggers == value) return; Model.SwapTriggers = value; Raise(); _changed(this); }
+    }
+
+    /// <summary>
+    /// Adds bindings that copy the real Xbox controller <paramref name="deviceId"/> onto the first virtual
+    /// Xbox 360 pad this profile doesn't use yet, in a group of their own. Returns the pad (0 = P1).
+    /// </summary>
+    public int AddXboxPassThrough(string deviceId, string deviceName)
+    {
+        var used = Model.Bindings.Where(b => b.Output?.Target == OutputTarget.Xbox360).Select(b => b.Output!.Device).ToHashSet();
+        int pad = Enumerable.Range(0, OutputRef.MaxXboxPads).FirstOrDefault(p => !used.Contains(p), OutputRef.MaxXboxPads - 1);
+        var g = new BindingGroup { Name = $"{deviceName} → Xbox 360 P{pad + 1}", Color = NextColor() };
+        Model.Groups.Add(g);
+        var added = XboxPassThrough.Bindings(deviceId, pad, g.Id);
+        Model.Bindings.AddRange(added);
+        ShowAddedBindings(added);
+        return pad;
+    }
+
     public ProfileVm(Profile model, Action<ProfileVm> changed, Action<ProfileVm> enabledChanged)
     {
         Model = model; _enabledChanged = enabledChanged;

@@ -148,6 +148,16 @@ the drivers you need (see Requirements):
 - **Wait until its controllers are connected** (per profile): the profile stays off until every
   controller its bindings read is plugged in, so a virtual pad never takes an Xbox slot ahead of a
   real pad that's still missing.
+- **Swap triggers** (per profile, *Profile settings → Swap triggers*): the game gets LT where a binding
+  sends RT and the other way round, on every virtual pad of the profile (DualShock 4: L2 ↔ R2). For racing
+  games with fixed Xbox controls (RT = gas, LT = brake) on a cabinet whose pedals are the other way round.
+  The bindings don't change, so unticking it puts things back.
+  - **A game that reads a real Xbox controller itself**: *Pass a real Xbox controller through* adds 20
+    bindings copying that controller onto a virtual pad, so the swap applies to it. Hide the real controller
+    from the game with [HidHide](https://github.com/nefarius/HidHide) (add `UCR-Next.exe` under
+    *Applications*, tick the controller under *Devices*, turn on *Enable device hiding*), or the game reads
+    both. A hidden controller keeps its XInput number, so the virtual pad becomes player 2 if the real one
+    was connected first: games that only read player 1 need the virtual pad plugged in first.
 - **Profile wizard** (*File → New profile with the wizard*, or the wand above the profile list): name and
   game type, then what your controls should act as — an **Xbox 360 controller** or **keyboard keys**
   (MAME's default keys for player 1 or 2, each one changeable) — then press each control when asked.

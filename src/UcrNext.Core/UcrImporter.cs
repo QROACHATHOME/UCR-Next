@@ -798,6 +798,7 @@ public sealed class UcrImportResult
                 p.Games = old.Games;
                 p.SkipIfDevicesPresent = old.SkipIfDevicesPresent;
                 p.RequireDevices = old.RequireDevices;
+                p.SwapTriggers = old.SwapTriggers;
                 p.GameType = old.GameType;
                 p.ActivationSound = old.ActivationSound;
                 p.BlockedKeys = old.BlockedKeys;

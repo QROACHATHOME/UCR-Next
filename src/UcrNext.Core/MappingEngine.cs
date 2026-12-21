@@ -198,7 +198,7 @@ public sealed class MappingEngine
                 p.Name,
                 p.Applications.Where(a => !string.IsNullOrWhiteSpace(a)).Select(Profile.NormalizeExe).ToArray(),
                 p.SkipIfDevicesPresent.Select(m => new DeviceMatch { DeviceId = m.DeviceId, Name = m.Name }).ToArray(),
-                p.Bindings.Where(b => b.Enabled && b.IsComplete).Select(Clone).ToArray(),
+                p.Bindings.Where(b => b.Enabled && b.IsComplete).Select(b => Compile(b, p.SwapTriggers)).ToArray(),
                 p.RequireDevices,
                 p.BlockedKeys.Where(vk => vk is > 0 and < 256 && !NeverBlocked(vk)).Distinct().ToArray()))
             .ToArray();
@@ -1027,6 +1027,14 @@ public sealed class MappingEngine
             _vjoy.Update(id, state);
             _lastVJoy[id] = state.Clone();
         }
+    }
+
+    /// <summary>The engine's own copy of a binding, with its trigger output swapped when the profile asks for it.</summary>
+    private static Binding Compile(Binding b, bool swapTriggers)
+    {
+        var copy = Clone(b);
+        if (swapTriggers && copy.Output is { } o) copy.Output = o.WithTriggersSwapped();
+        return copy;
     }
 
     private static Binding Clone(Binding b) =>
