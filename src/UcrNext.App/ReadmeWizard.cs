@@ -64,6 +64,7 @@ public sealed class ReadmeWizard : Window
 
     private int _step;
     private GameReadme? _readme;
+    private string? _fileName, _loadedText;
     private List<ReadmeMapRow> _rows = new();
 
     /// <summary>The profile to add, when the wizard finished.</summary>
@@ -134,9 +135,9 @@ public sealed class ReadmeWizard : Window
 
     private void OpenFile()
     {
-        var dlg = new OpenFileDialog { Title = "The game's readme", Filter = "Text files|*.txt;*.md;*.nfo;*.diz;readme*|All files|*.*" };
+        var dlg = new OpenFileDialog { Title = "The game's readme", Filter = "Readmes and settings|*.txt;*.md;*.nfo;*.diz;*.ini;*.cfg;readme*|All files|*.*" };
         if (dlg.ShowDialog(this) != true) return;
-        try { _text.Text = File.ReadAllText(dlg.FileName); }
+        try { _text.Text = _loadedText = File.ReadAllText(dlg.FileName); _fileName = Path.GetFileName(dlg.FileName); }
         catch (Exception ex) { MessageBox.Show(this, "Couldn't read the file: " + ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
@@ -166,7 +167,8 @@ public sealed class ReadmeWizard : Window
 
     private bool ReadText()
     {
-        _readme = GameReadmeParser.Parse(_text.Text);
+        // The file's name gives the game's name when the readme has none (only while the text is the file's).
+        _readme = GameReadmeParser.Parse(_text.Text, _text.Text == _loadedText ? _fileName : null);
         if (_readme.Groups.Count == 0)
         {
             MessageBox.Show(this, "No controls found in that text. Paste the part of the readme that lists the keys, e.g. \"Player 1   Arrow keys = stick, Z = fire\".",

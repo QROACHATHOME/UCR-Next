@@ -448,11 +448,21 @@ file) and UCR-Next builds the profile that makes your arcade panel send those ke
 internet service — and needs your panel in the **Control layout** (F2) with its controls linked (*Link all…*),
 so it knows which key each panel control sends.
 
-1. **Paste the controls.** Lines such as `Player 1   Arrow keys = stick, Space or Z = push, 5 = coin`,
-   `Fire: Left Ctrl`, `P2: IJKL = move, U - punch`, `Up: W, Down: S, Left: A, Right: D` or `F2   TEST switch`.
-   "Arrow keys", "W A S D" / "WASD" and "IJKL" are read as a stick; `Alt+Enter`-style combinations are noted
-   but can't go on one button.
-2. **Choose the controls to use.** One tick box per line; operator menus, test switches, fullscreen and
+1. **Paste the controls, or open the readme.** Lines such as `Player 1   Arrow keys = stick, Space or Z = push, 5 = coin`,
+   `Fire: Left Ctrl`, `P2: IJKL = move, U - punch`, `Up: W, Down: S, Left: A, Right: D`, `F2   TEST switch`,
+   `Throttle W Brake Z`, `1 for coins` or `Steer   Left / Right arrows   Gas / Brake   Up / Down arrows`.
+   "Arrow keys", "W A S D" / "WASD" and "IJKL" are read as a stick ("A and D for steering" as a stick with only left
+   and right); `Alt+Enter`-style combinations are noted but can't go on one button. Also read:
+   - **The controls section only**, when the readme has one (`CONTROLS`, `Keys`, `Controls:`, a Markdown `#` heading…),
+     with its sub-headings: `Player 2 keyboard` gives the player, `Cabinet` the shared keys, and lines under an
+     operator menu are operator keys.
+   - **Key tables** with a column per player or device (`Player 1   Player 2`, `Keyboard P1   Keyboard P2   Xbox pad`).
+   - **Gamepad lists** (`Xbox pad   A = touch, Back = coin`, `Xbox: X`, a `DualShock 4` section) never give keys:
+     they give each action its pad button, which *Xbox controller per player* then uses.
+   - **Settings .ini files** whose `[Controller]` / `[Frontend]` / `[Keys]` sections map pad buttons or keys to actions.
+   - **The game's name**: from the readme's title, or from the file's name (`Hot Wheels 2026 Read-Me-First.txt`)
+     when the readme doesn't name the game. Rename a readme file to the game's name to help it.
+2. **Choose the controls to use.** One tick box per line (or per sub-heading or table column); operator menus, test switches, fullscreen and
    screenshot keys start unticked. The profile is named after the game and, if the readme names the program
    (`chomp.exe`), only active while it is in front. **Game name** is the name your front end (LaunchBox, BigBox…)
    uses — it goes in the profile's Games list and is how LED-Next finds the game; **platform** is optional, for a

@@ -8,6 +8,7 @@ public enum GameActionKind { Stick, Button, Coin, Start, System }
 /// <summary>
 /// One way to press an action: a single key, or four keys for a stick (up, down, left, right).
 /// A key combination such as Alt+Enter has no keys (it can't be one panel button).
+/// A stick may lack directions (0): "A and D for steering" is a stick with only left and right.
 /// </summary>
 public sealed record GameKeys(int[] Vks, string Text)
 {
@@ -21,9 +22,21 @@ public sealed class GameAction
     public string Name { get; set; } = "";
     public GameActionKind Kind { get; set; }
     public List<GameKeys> Keys { get; set; } = new();
-    /// <summary>The name without notes in brackets: "select (opens the operator menu)" → "select".</summary>
-    public string ShortName => System.Text.RegularExpressions.Regex.Replace(Name, @"\s*\([^)]*\)", "").Trim() is { Length: > 0 } n ? n : Name;
-    public override string ToString() => string.Join(" or ", Keys.Select(k => k.Text)) + " = " + Name;
+    /// <summary>The Xbox pad button the readme gives for it ("Shoot  A" in a pad list), if any. An action from a pad map may have no keys.</summary>
+    public XboxButton? Pad { get; set; }
+    /// <summary>The name without notes in brackets or after a colon: "select (opens the operator menu)" → "select", "gesture A: swing" → "gesture A".</summary>
+    public string ShortName
+    {
+        get
+        {
+            var n = System.Text.RegularExpressions.Regex.Replace(Name, @"\s*\([^)]*\)", "").Trim();
+            int colon = n.IndexOf(": ", StringComparison.Ordinal);
+            if (colon > 0) n = n[..colon].Trim();
+            return n.Length > 0 ? n : Name;
+        }
+    }
+    public override string ToString() =>
+        (Keys.Count > 0 ? string.Join(" or ", Keys.Select(k => k.Text)) : "pad " + Pad) + " = " + Name + (Keys.Count > 0 && Pad is { } p ? $" (pad {p})" : "");
 }
 
 /// <summary>A line of the readme's controls: "Player 1  Arrow keys = stick, Space or Z = push, 5 = coin".</summary>
@@ -36,6 +49,8 @@ public sealed class GameControlGroup
     public bool IsSystem { get; set; }
     public List<GameAction> Actions { get; set; } = new();
     public string SourceLine { get; set; } = "";
+    /// <summary>The line names its group ("Player 1", "Operator"), so it isn't merged into the sub-heading above it.</summary>
+    public bool HasOwnLabel { get; set; }
     public string Summary => string.Join(", ", Actions);
 }
 
@@ -54,289 +69,6 @@ public sealed class GameReadme
     /// <summary>Every single key the game uses, in any group (used or not): a panel key on this list must not reach the game unchanged by accident.</summary>
     public HashSet<int> AllKeys() =>
         Groups.SelectMany(g => g.Actions).SelectMany(a => a.Keys).SelectMany(k => k.Vks).ToHashSet();
-}
-
-/// <summary>
-/// Reads the controls section of a game's readme — lines such as
-/// "Player 1   Arrow keys = stick, Space or Z = push, 5 = coin", "Fire: Left Ctrl" or "F2   TEST switch" —
-/// without any internet service. Lines it can't read are listed in <see cref="GameReadme.NotUnderstood"/>.
-/// </summary>
-public static class GameReadmeParser
-{
-    private static readonly Regex LabelColon = new(@"^(?<label>(?:player|p)\s*\d|\d\s*(?:p|up)|operator|service|system|general|other|misc|debug|cabinet)\s*[:\-–]\s*(?<rest>.+)$", RegexOptions.IgnoreCase);
-    private static readonly Regex HeadRest = new(@"^(?<head>\S.*?)(?:\t+| {2,})(?<rest>\S.*)$");
-    private static readonly Regex LabelWords = new(@"^(?:(?:player|p)\s*\d|\d\s*(?:p|up)\b|player\s+(?:one|two|three|four)|operator|service|system|general|other|misc|debug|cabinet|both players|all players|everyone)\b", RegexOptions.IgnoreCase);
-    private static readonly Regex PlayerNumber = new(@"(?:player|\bp)\s*(?<n>[1-4])\b|\b(?<n>[1-4])\s*(?:p|up)\b|player\s+(?<w>one|two|three|four)", RegexOptions.IgnoreCase);
-    private static readonly Regex SystemLabel = new(@"operator|service|system|debug|cabinet|test|admin", RegexOptions.IgnoreCase);
-    private static readonly Regex SystemAction = new(
-        @"\b(test|service|operator|menu|fullscreen|full screen|window(ed)?|screenshot|screen shot|quit|exit|pause|reset|debug|volume|mute|save|load|state|config|configure|setup|settings|fps|record|rewind|fast.?forward|turbo mode|overlay|toggle|select \(|dip|tilt|self.?test|info screen|bookkeeping)\b",
-        RegexOptions.IgnoreCase);
-    private static readonly Regex StickAction = new(@"\b(stick|joystick|move|movement|moving|walk|run|direction|directions|d-?pad|steer|steering|aim|navigate)\b", RegexOptions.IgnoreCase);
-    private static readonly Regex DirectionAction = new(@"^(?:(?:move|aim|walk|go|stick|joystick)\s+)?(?<d>up|down|left|right)$", RegexOptions.IgnoreCase);
-    private static readonly Regex CoinAction = new(@"\b(coin|credit|insert)\b", RegexOptions.IgnoreCase);
-    private static readonly Regex StartAction = new(@"\bstart\b", RegexOptions.IgnoreCase);
-    private static readonly Regex GamepadWords = new(@"\b(gamepad|game pad|controller|joypad|xinput|xbox|dualshock|ds4)\b", RegexOptions.IgnoreCase);
-    private static readonly Regex Program = new(@"(?<![\w\\/.-])([\w.-]+\.exe)\b", RegexOptions.IgnoreCase);
-    private static readonly Regex Separator = new(@"^\s*([=\-_*#~]{3,}|\s*)$");
-    private static readonly Regex Arrows = new(@"^(?:the\s+)?(?:arrow|cursor|direction)(?:\s+keys?)?$|^arrows$", RegexOptions.IgnoreCase);
-
-    private static readonly Dictionary<string, int> Names = BuildNames();
-
-    private static Dictionary<string, int> BuildNames()
-    {
-        var d = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        for (char c = 'A'; c <= 'Z'; c++) d[c.ToString()] = c;
-        for (char c = '0'; c <= '9'; c++) d[c.ToString()] = c;
-        for (int f = 1; f <= 24; f++) d["F" + f] = 0x6F + f;
-        for (int n = 0; n <= 9; n++)
-            foreach (var p in new[] { "numpad ", "numpad", "num ", "num", "keypad ", "keypad", "kp ", "kp", "np", "pad " })
-                d[p + n] = 0x60 + n;
-        void Add(int vk, params string[] names) { foreach (var n in names) d[n] = vk; }
-        Add(0x20, "space", "spacebar", "space bar");
-        Add(0x0D, "enter", "return", "ret");
-        Add(0x1B, "esc", "escape");
-        Add(0x09, "tab");
-        Add(0x08, "backspace", "back space", "bksp");
-        Add(0xA0, "shift", "lshift", "left shift", "l-shift", "l shift", "shift left");
-        Add(0xA1, "rshift", "right shift", "r-shift", "r shift", "shift right");
-        Add(0xA2, "ctrl", "control", "lctrl", "left ctrl", "left control", "l-ctrl", "l ctrl", "lcontrol", "ctrl left");
-        Add(0xA3, "rctrl", "right ctrl", "right control", "r-ctrl", "r ctrl", "rcontrol", "ctrl right");
-        Add(0xA4, "alt", "lalt", "left alt", "l-alt", "l alt", "alt left");
-        Add(0xA5, "ralt", "right alt", "r-alt", "r alt", "altgr", "alt gr", "alt right");
-        Add(0x26, "up", "up arrow", "arrow up", "cursor up", "↑");
-        Add(0x28, "down", "down arrow", "arrow down", "cursor down", "↓");
-        Add(0x25, "left", "left arrow", "arrow left", "cursor left", "←");
-        Add(0x27, "right", "right arrow", "arrow right", "cursor right", "→");
-        Add(0x2D, "insert", "ins");
-        Add(0x2E, "delete", "del");
-        Add(0x24, "home");
-        Add(0x23, "end");
-        Add(0x21, "page up", "pageup", "pgup", "pg up");
-        Add(0x22, "page down", "pagedown", "pgdn", "pg dn", "pgdown");
-        Add(0x14, "caps lock", "capslock", "caps");
-        Add(0x90, "num lock", "numlock");
-        Add(0x91, "scroll lock", "scrolllock", "scrlk");
-        Add(0x13, "pause", "break", "pause/break");
-        Add(0x2C, "print screen", "printscreen", "prtsc", "prt sc", "print");
-        Add(0x5B, "win", "windows", "lwin", "left win");
-        Add(0x5D, "menu", "apps", "context menu");
-        Add(0x6A, "numpad *", "num *", "keypad *", "numpad multiply");
-        Add(0x6B, "numpad +", "num +", "keypad +", "numpad plus");
-        Add(0x6D, "numpad -", "num -", "keypad -", "numpad minus");
-        Add(0x6E, "numpad .", "num .", "keypad .", "numpad del", "numpad decimal");
-        Add(0x6F, "numpad /", "num /", "keypad /", "numpad divide");
-        Add(0xBA, ";", "semicolon");
-        Add(0xBB, "plus", "equals", "equal");
-        Add(0xBC, "comma");
-        Add(0xBD, "-", "minus", "dash", "hyphen");
-        Add(0xBE, ".", "period", "full stop", "dot");
-        Add(0xBF, "/", "slash", "forward slash");
-        Add(0xC0, "`", "~", "backtick", "back tick", "grave", "tilde");
-        Add(0xDB, "[", "left bracket", "open bracket");
-        Add(0xDD, "]", "right bracket", "close bracket");
-        Add(0xDC, "\\", "backslash");
-        Add(0xDE, "'", "apostrophe", "quote");
-        return d;
-    }
-
-    /// <summary>The virtual-key code of one key name ("Space", "Z", "Left Ctrl", "F2", "Numpad 4"), or 0.</summary>
-    public static int KeyCode(string name)
-    {
-        var n = name.Trim().Trim('"', '\'', '[', ']', '<', '>', '(', ')', '*', '`').Trim();
-        if (n.Length == 0) n = name.Trim(); // a key that is itself punctuation
-        if (n.EndsWith(" key", StringComparison.OrdinalIgnoreCase)) n = n[..^4].Trim();
-        return Names.TryGetValue(n, out var vk) ? vk : Names.TryGetValue(name.Trim(), out vk) ? vk : 0;
-    }
-
-    /// <summary>
-    /// Reads the key side of "Space or Z = push": alternatives split by "or", "/", "," and "|".
-    /// "Arrow keys", "W A S D", "WASD" and "IJKL" are sticks (up, down, left, right); "Alt+Enter" is a combination.
-    /// Null if any part isn't a key.
-    /// </summary>
-    public static List<GameKeys>? ParseKeys(string text)
-    {
-        var parts = Regex.Split(text.Trim(), @"\s+or\s+|\s*/\s*(?=\S)|\s*,\s*|\s*\|\s*", RegexOptions.IgnoreCase)
-            .Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
-        // "/" on its own is the slash key, not a separator.
-        if (text.Trim() == "/") parts = new List<string> { "/" };
-        if (parts.Count == 0) return null;
-        var result = new List<GameKeys>();
-        foreach (var part in parts)
-        {
-            var k = ParseOne(part);
-            if (k is null) return null;
-            result.Add(k);
-        }
-        return result;
-    }
-
-    private static GameKeys? ParseOne(string part)
-    {
-        var p = part.Trim().Trim('"', '\'');
-        if (p.Length == 0) return null;
-        if (Arrows.IsMatch(p)) return new GameKeys(new[] { 0x26, 0x28, 0x25, 0x27 }, "Arrow keys");
-        int single = KeyCode(p);
-        if (single != 0) return new GameKeys(new[] { single }, p);
-        if (p.Contains('+') && p.Length > 1)
-        {
-            var keys = p.Split('+', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            return keys.Length >= 2 && keys.All(x => KeyCode(x) != 0) ? new GameKeys(Array.Empty<int>(), p) : null;
-        }
-        // "W A S D" / "I J K L": four letters, up-left-down-right as on the keyboard.
-        var tokens = p.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (tokens.Length == 4 && tokens.All(t => t.Length == 1 && char.IsLetterOrDigit(t[0])))
-            return Stick(tokens.Select(t => (int)char.ToUpperInvariant(t[0])).ToArray(), p);
-        // "WASD" / "IJKL" / "ESDF" written as one word (capitals, so "move" or "fire" aren't read as keys).
-        if (p.Length == 4 && p.All(char.IsUpper))
-            return Stick(p.Select(c => (int)c).ToArray(), p);
-        return null;
-    }
-
-    /// <summary>Four keys written up, left, down, right (W A S D) → stored up, down, left, right.</summary>
-    private static GameKeys Stick(int[] uldr, string text) => new(new[] { uldr[0], uldr[2], uldr[1], uldr[3] }, text);
-
-    public static GameReadme Parse(string text)
-    {
-        var r = new GameReadme();
-        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        r.Title = lines.Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0 && !Separator.IsMatch(l)) ?? "";
-        int dash = r.Title.IndexOf(" - ", StringComparison.Ordinal);
-        if (dash > 0) r.Title = r.Title[..dash].Trim();
-        r.Title = Regex.Replace(r.Title, @"\s+v?\d+(\.\d+)+[a-z]?$", "", RegexOptions.IgnoreCase); // "0.5.12"
-        if (r.Title.Length > 60) r.Title = r.Title[..60].Trim();
-        r.Program = Program.Match(text) is { Success: true } m ? m.Groups[1].Value : null;
-        r.MentionsGamepad = GamepadWords.IsMatch(text);
-
-        int first = -1, last = -1;
-        var unread = new List<(int Line, string Text)>();
-        for (int i = 0; i < lines.Length; i++)
-        {
-            var line = lines[i].Trim();
-            if (line.Length == 0 || Separator.IsMatch(line) || i == 0) continue;
-            var g = ParseLine(line);
-            if (g is null) { unread.Add((i, line)); continue; }
-            r.Groups.Add(g);
-            if (first < 0) first = i;
-            last = i;
-        }
-        // Unreadable lines among the controls (not the prose before or after them).
-        r.NotUnderstood = unread.Where(u => u.Line > first && u.Line < last).Select(u => u.Text)
-            .Where(t => !t.EndsWith(':') && t.Split(' ').Length > 1).ToList();
-        return r;
-    }
-
-    /// <summary>One line of controls, or null if it has none.</summary>
-    public static GameControlGroup? ParseLine(string line)
-    {
-        string? label = null;
-        string body = line;
-        List<(string Keys, string Action, bool KeysFirst)>? pairs = null;
-
-        if (LabelColon.Match(line) is { Success: true } lc && lc.Groups["rest"].Value.Contains('='))
-        {
-            label = lc.Groups["label"].Value; body = lc.Groups["rest"].Value;
-        }
-        else if (HeadRest.Match(line) is { Success: true } hr)
-        {
-            var head = hr.Groups["head"].Value.TrimEnd(':').Trim();
-            var rest = hr.Groups["rest"].Value;
-            if (LabelWords.IsMatch(head)) { label = head; body = rest; }
-            else if (!line.Contains('=') && ParseKeys(head) is not null) pairs = new() { (head, rest, true) }; // "F2   TEST switch"
-        }
-
-        pairs ??= SplitPairs(body);
-        var actions = new List<GameAction>();
-        foreach (var (keysText, actionText, keysFirst) in pairs)
-        {
-            // "key = action" is the usual way round; "action: key" for colons. Try the usual side first.
-            var a = actionText; var k = keysText;
-            var keys = ParseKeys(k);
-            if (keys is null)
-            {
-                var swapped = ParseKeys(a);
-                if (swapped is not null) { keys = swapped; (k, a) = (a, k); }
-            }
-            if (keys is null) continue;
-            var name = Regex.Replace(a.Trim().TrimEnd('.'), @"\s+", " ");
-            actions.Add(new GameAction { Name = name, Keys = keys, Kind = Classify(name, keys, label) });
-        }
-        if (actions.Count == 0) return null;
-
-        var g = new GameControlGroup
-        {
-            Label = label ?? (pairs.Count == 1 && pairs[0].KeysFirst && !line.Contains('=') ? pairs[0].Keys : "Controls"),
-            SourceLine = line,
-            Actions = MergeDirections(actions),
-        };
-        var pm = PlayerNumber.Match(label ?? "");
-        if (pm.Success)
-            g.Player = pm.Groups["n"].Success ? int.Parse(pm.Groups["n"].Value)
-                     : Array.IndexOf(new[] { "one", "two", "three", "four" }, pm.Groups["w"].Value.ToLowerInvariant()) + 1;
-        g.IsSystem = (label is not null && SystemLabel.IsMatch(label)) || g.Actions.All(a => a.Kind == GameActionKind.System);
-        return g;
-    }
-
-    /// <summary>"Arrow keys = stick, Space or Z = push" → pairs; commas inside a key list ("F11, Alt+Enter = …") stay with it.</summary>
-    private static List<(string, string, bool)> SplitPairs(string body)
-    {
-        var segments = new List<string>();
-        int depth = 0, start = 0;
-        for (int i = 0; i < body.Length; i++)
-        {
-            char c = body[i];
-            if (c == '(') depth++;
-            else if (c == ')') depth = Math.Max(0, depth - 1);
-            else if ((c == ',' || c == ';') && depth == 0) { segments.Add(body[start..i]); start = i + 1; }
-        }
-        segments.Add(body[start..]);
-
-        var pairs = new List<(string, string, bool)>();
-        string pending = "";
-        foreach (var raw in segments)
-        {
-            var s = pending.Length > 0 ? pending + ", " + raw.Trim() : raw.Trim();
-            int eq = s.IndexOf('=');
-            if (eq > 0 && eq < s.Length - 1) { pairs.Add((s[..eq].Trim(), s[(eq + 1)..].Trim(), true)); pending = ""; continue; }
-            var dashM = Regex.Match(s, @"^(?<a>.+?)\s+[-–—]\s+(?<b>.+)$");
-            if (dashM.Success) { pairs.Add((dashM.Groups["a"].Value, dashM.Groups["b"].Value, true)); pending = ""; continue; }
-            int colon = s.IndexOf(':');
-            if (colon > 0 && colon < s.Length - 1) { pairs.Add((s[(colon + 1)..].Trim(), s[..colon].Trim(), false)); pending = ""; continue; }
-            pending = s; // a key list continuing after a comma
-        }
-        return pairs;
-    }
-
-    private static GameActionKind Classify(string action, List<GameKeys> keys, string? label)
-    {
-        if (keys.Any(k => k.IsCombination)) return GameActionKind.System;
-        if (keys.Any(k => k.IsStick) && !SystemAction.IsMatch(action)) return GameActionKind.Stick;
-        if (CoinAction.IsMatch(action)) return GameActionKind.Coin;
-        if (StartAction.IsMatch(action) && !Regex.IsMatch(action, @"restart", RegexOptions.IgnoreCase)) return GameActionKind.Start;
-        if (SystemAction.IsMatch(action)) return GameActionKind.System;
-        if (label is not null && SystemLabel.IsMatch(label)) return GameActionKind.System;
-        if (keys.Count == 1 && keys[0].IsStick) return GameActionKind.Stick;
-        if (StickAction.IsMatch(action) && keys.All(k => k.IsStick)) return GameActionKind.Stick;
-        return GameActionKind.Button;
-    }
-
-    /// <summary>"W = up, S = down, A = left, D = right" in one line → one stick action.</summary>
-    private static List<GameAction> MergeDirections(List<GameAction> actions)
-    {
-        var dirs = new Dictionary<string, GameAction>(StringComparer.OrdinalIgnoreCase);
-        foreach (var a in actions)
-            if (a.Kind == GameActionKind.Button && a.Keys.Count >= 1 && a.Keys[0].Vks.Length == 1 && DirectionAction.Match(a.Name) is { Success: true } m)
-                dirs[m.Groups["d"].Value] = a;
-        if (dirs.Count != 4) return actions;
-        var order = new[] { "up", "down", "left", "right" };
-        var stick = new GameAction
-        {
-            Name = "stick", Kind = GameActionKind.Stick,
-            Keys = { new GameKeys(order.Select(d => dirs[d].Keys[0].Vks[0]).ToArray(), string.Join(" ", order.Select(d => dirs[d].Keys[0].Text))) },
-        };
-        var result = actions.Where(a => !dirs.Values.Contains(a)).ToList();
-        result.Insert(actions.IndexOf(dirs["up"]) is var i && i >= 0 ? Math.Min(i, result.Count) : 0, stick);
-        return result;
-    }
 }
 
 /// <summary>What happens to one panel control (part) in a profile built from a readme.</summary>
@@ -443,8 +175,9 @@ public static class ReadmeMapper
                     var keys = stick.Keys.First(k => k.IsStick).Vks;
                     var dirs = new[] { "Up", "Down", "Left", "Right" };
                     var pads = new[] { XboxButton.DPadUp, XboxButton.DPadDown, XboxButton.DPadLeft, XboxButton.DPadRight };
+                    bool padOnly = keys.All(v => v == 0); // a pad map's "navup … navright"
                     for (int d = 0; d < 4; d++)
-                        if (Row(joy, dirs[d]) is { } r)
+                        if ((keys[d] != 0 || (padOnly && layout == ReadmeLayout.Xbox)) && Row(joy, dirs[d]) is { } r) // "steer" has only left and right
                         {
                             r.Output = layout == ReadmeLayout.Xbox ? OutputRef.Xbox(pads[d], pad) : OutputRef.Key(keys[d]);
                             r.What = $"{P(p)}{stick.ShortName} {dirs[d].ToLowerInvariant()}";
@@ -455,14 +188,25 @@ public static class ReadmeMapper
             // Buttons in order → the player's buttons.
             var buttons = panel.Controls.Where(c => c.Kind == PanelControlKind.Button && c.Player == p)
                 .OrderBy(ButtonNumber).ThenBy(c => c.Y > 0 ? Math.Round(c.Y / 40) : 0).ThenBy(c => c.X).ToList();
-            var wanted = new List<(string What, int Vk)>();
+            var wanted = new List<(string What, int Vk, XboxButton? Pad)>();
             foreach (var a in mine.Where(a => a.Kind == GameActionKind.Button))
             {
                 var singles = a.Keys.Where(k => k.Vks.Length == 1).ToList();
-                if (singles.Count == 0) continue;
+                if (singles.Count == 0)
+                {
+                    // A pad map's action ("Cross = ebrake") only goes on the panel as a pad button.
+                    if (layout == ReadmeLayout.Xbox && a.Pad is { } only && !wanted.Any(w => w.Pad == only)) wanted.Add(($"{P(p)}{a.ShortName}", 0, only));
+                    continue;
+                }
                 foreach (var k in spreadAlternatives ? singles : singles.Take(1))
-                    wanted.Add((singles.Count > 1 && spreadAlternatives ? $"{P(p)}{a.ShortName} ({k.Text})" : $"{P(p)}{a.ShortName}", k.Vks[0]));
+                {
+                    // The same key (or, for pads, the same pad button) twice needs only one panel button.
+                    if (layout == ReadmeLayout.Keyboard ? wanted.Any(w => w.Vk == k.Vks[0]) : a.Pad is { } dup && wanted.Any(w => w.Pad == dup)) continue;
+                    wanted.Add((singles.Count > 1 && spreadAlternatives ? $"{P(p)}{a.ShortName} ({k.Text})" : $"{P(p)}{a.ShortName}", k.Vks[0], a.Pad));
+                }
             }
+            // Pad buttons: the readme's, else the next free one of A, B, X, Y, LB, RB, L3, R3.
+            var freePads = new Queue<XboxButton>(XboxOrder.Where(b => !wanted.Any(w => w.Pad == b)));
             for (int i = 0; i < wanted.Count; i++)
             {
                 if (i >= buttons.Count)
@@ -472,7 +216,9 @@ public static class ReadmeMapper
                 }
                 if (Row(buttons[i], "Press") is { } r)
                 {
-                    r.Output = layout == ReadmeLayout.Xbox ? (i < XboxOrder.Length ? OutputRef.Xbox(XboxOrder[i], pad) : null) : OutputRef.Key(wanted[i].Vk);
+                    r.Output = layout == ReadmeLayout.Xbox
+                        ? (wanted[i].Pad is { } wp ? OutputRef.Xbox(wp, pad) : freePads.Count > 0 ? OutputRef.Xbox(freePads.Dequeue(), pad) : null)
+                        : OutputRef.Key(wanted[i].Vk);
                     r.What = wanted[i].What;
                 }
             }
