@@ -159,3 +159,49 @@ public class SwapTriggersTests
         }
     }
 }
+
+/// <summary>Hiding a profile's devices from games through HidHide.</summary>
+public class HiddenDevicesTests
+{
+    private static readonly DeviceMatch Pedals = new() { DeviceId = "dinput:3416:1018@565534775400", Name = "CAMMUS CP5 Pedals" };
+
+    [Fact]
+    public void Hidden_while_the_profile_is_on_and_mapping_is_on()
+    {
+        var p = new Profile { HideDevices = { Pedals } };
+        Assert.Single(HiddenDevices.Wanted(new[] { p }, mapping: true));
+        Assert.Empty(HiddenDevices.Wanted(new[] { p }, mapping: false));
+        p.Enabled = false;
+        Assert.Empty(HiddenDevices.Wanted(new[] { p }, mapping: true));
+    }
+
+    [Fact]
+    public void A_programs_list_does_not_wait_for_the_game_to_be_in_front()
+    {
+        var p = new Profile { Applications = { "BigFootCrush.exe" }, HideDevices = { Pedals } };
+        Assert.Single(HiddenDevices.Wanted(new[] { p }, mapping: true));
+    }
+
+    [Fact]
+    public void Two_profiles_hiding_the_same_device_hide_it_once()
+    {
+        var a = new Profile { HideDevices = { Pedals } };
+        var b = new Profile { HideDevices = { new DeviceMatch { DeviceId = Pedals.DeviceId, Name = Pedals.Name } } };
+        Assert.Single(HiddenDevices.Wanted(new[] { a, b }, mapping: true));
+    }
+
+    [Fact]
+    public void Commands_register_UCR_Next_hide_and_unhide()
+    {
+        var args = HiddenDevices.Commands(@"C:\UCR\UCR-Next.exe", new[] { @"HID\VID_3416&PID_1018\B&1D73B3BC&8&0000" }, new[] { @"HID\OLD" }, cloakOn: true);
+        Assert.Equal(new[] { "--app-reg", @"C:\UCR\UCR-Next.exe", "--dev-unhide", @"HID\OLD", "--dev-hide", @"HID\VID_3416&PID_1018\B&1D73B3BC&8&0000", "--cloak-on" }, args);
+        Assert.Equal(new[] { "--dev-unhide", @"HID\OLD" }, HiddenDevices.Commands("x.exe", Array.Empty<string>(), new[] { @"HID\OLD" }, cloakOn: false));
+        Assert.Empty(HiddenDevices.Commands("x.exe", Array.Empty<string>(), Array.Empty<string>(), cloakOn: false));
+    }
+
+    [Fact]
+    public void Older_profiles_hide_nothing()
+    {
+        Assert.Empty(System.Text.Json.JsonSerializer.Deserialize<Profile>("{}")!.HideDevices);
+    }
+}

@@ -460,6 +460,11 @@ public sealed class Profile
     /// The bindings keep their outputs; the swap is made when the profile runs, so it can be switched off again.
     /// </summary>
     public bool SwapTriggers { get; set; }
+    /// <summary>
+    /// Devices hidden from games (through the HidHide driver) while this profile is switched on and mapping is on,
+    /// e.g. pedals a game would otherwise read directly instead of the virtual pad. UCR-Next itself still reads them.
+    /// </summary>
+    public List<DeviceMatch> HideDevices { get; set; } = new();
     /// <summary>Free-form list of games that use this profile (shown in the UI, used by "ucrnext game").</summary>
     public List<string> Games { get; set; } = new();
     /// <summary>Kind of game ("Racing", "Light gun"…, see <see cref="GameTypes"/>; any text allowed). Empty = none. Groups the profile list.</summary>

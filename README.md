@@ -158,6 +158,13 @@ the drivers you need (see Requirements):
     *Applications*, tick the controller under *Devices*, turn on *Enable device hiding*), or the game reads
     both. A hidden controller keeps its XInput number, so the virtual pad becomes player 2 if the real one
     was connected first: games that only read player 1 need the virtual pad plugged in first.
+- **Hide from games** (per profile, needs [HidHide](https://github.com/nefarius/HidHide)): while the profile is
+  switched on and mapping is on, the joysticks, wheels or pedals in its list are hidden from games, so a game that
+  would read your pedals directly sees only the virtual pad (with *Swap triggers*, the pedals the other way round).
+  UCR-Next registers itself with HidHide so it still reads them, unhides them when the profile or mapping is
+  switched off or UCR-Next exits, and after a crash at its next start. It never touches devices it didn't hide.
+  Hiding only works for a game started after the device was hidden, and can't be changed while HidHide's own
+  configuration program is open.
 - **Profile wizard** (*File → New profile with the wizard*, or the wand above the profile list): name and
   game type, then what your controls should act as — an **Xbox 360 controller** or **keyboard keys**
   (MAME's default keys for player 1 or 2, each one changeable) — then press each control when asked.

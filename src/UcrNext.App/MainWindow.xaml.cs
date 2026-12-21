@@ -529,6 +529,30 @@ public partial class MainWindow : Window
         menu.IsOpen = true;
     }
 
+    private void AddHideDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Selected is not { } profile || sender is not Button button) return;
+        var menu = new ContextMenu { PlacementTarget = button };
+        if (!_vm.HidHideInstalled)
+            menu.Items.Add(new MenuItem { Header = "(HidHide isn't installed — get it from github.com/nefarius/HidHide)", IsEnabled = false });
+        else
+        {
+            foreach (var d in _vm.Devices.Where(d => d.DeviceId.StartsWith("dinput:", StringComparison.Ordinal)))
+            {
+                var item = new MenuItem { Header = $"{_vm.Catalog.Alias(d.DeviceId) ?? d.Name}   ({d.DeviceId})" };
+                item.Click += (_, _) => profile.AddHideDevice(d);
+                menu.Items.Add(item);
+            }
+            if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "(no joysticks, wheels or pedals connected)", IsEnabled = false });
+        }
+        menu.IsOpen = true;
+    }
+
+    private void RemoveHideDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Selected is { } profile && (sender as FrameworkElement)?.DataContext is DeviceMatch m) profile.RemoveHideDevice(m);
+    }
+
     private void RemoveSkipDevice_Click(object sender, RoutedEventArgs e)
     {
         if (_vm.Selected is { } profile && (sender as FrameworkElement)?.DataContext is DeviceMatch m) profile.RemoveSkipDevice(m);

@@ -19,6 +19,8 @@ public sealed class AppServices : IDisposable
     public MappingEngine Engine { get; }
     public EngineRunner Runner { get; }
     public ForegroundWatcher Foreground { get; }
+    /// <summary>Hides devices from games (Profile.HideDevices) through the HidHide driver.</summary>
+    public HidHideController HidHide { get; }
 
     public event Action<Exception>? EngineError;
 
@@ -34,6 +36,7 @@ public sealed class AppServices : IDisposable
         SettingsPath = settingsPath;
         Settings = AppSettings.Load(settingsPath);
         Store = new ProfileStore(profileDirectory ?? ProfileStore.DefaultDirectory);
+        HidHide = new HidHideController(System.IO.Path.Combine(System.IO.Path.GetDirectoryName(settingsPath) ?? ".", "hidhide.json"));
         Pad = new ViGEmPadOutput();
         VJoy = new VJoyOutput();
 
@@ -86,6 +89,7 @@ public sealed class AppServices : IDisposable
         yield return VJoy.Status;
         yield return DirectInput?.Status ?? "DirectInput unavailable (using WinMM fallback)";
         yield return Interception?.Status ?? "Interception: off (enable in Settings)";
+        yield return HidHide.Status;
         yield return "Devices: " + string.Join(", ", Inputs.Devices.Select(d => d.Name));
         var (physical, injected) = Hooks.KeyEvents;
         yield return $"Keyboard/mouse hooks: {(Hooks.IsInstalled ? "installed" : "NOT installed")}, " +
@@ -96,6 +100,7 @@ public sealed class AppServices : IDisposable
 
     public void Dispose()
     {
+        HidHide.Dispose(); // unhides the devices it hid
         Foreground.Dispose();
         Runner.Dispose();
         Interception?.Dispose();

@@ -563,6 +563,7 @@ public sealed class ProfileVm : Observable
         _ungrouped = new GroupVm(this, null);
         foreach (var b in model.Bindings) Bindings.Add(NewBindingVm(b));
         foreach (var d in model.SkipIfDevicesPresent) SkipDevices.Add(d);
+        foreach (var d in model.HideDevices) HideDevices.Add(d);
         RebuildGroups();
     }
 
@@ -574,6 +575,8 @@ public sealed class ProfileVm : Observable
     /// <summary>Choices for a binding's group drop-down ("not in a group" first).</summary>
     public ObservableCollection<GroupVm> GroupChoices { get; } = new();
     public ObservableCollection<DeviceMatch> SkipDevices { get; } = new();
+    /// <summary>Devices hidden from games (HidHide) while this profile is on.</summary>
+    public ObservableCollection<DeviceMatch> HideDevices { get; } = new();
 
     /// <summary>Has edits that aren't saved yet.</summary>
     public bool IsDirty { get => _isDirty; set => Set(ref _isDirty, value); }
@@ -782,6 +785,22 @@ public sealed class ProfileVm : Observable
         var m = new DeviceMatch { DeviceId = d.DeviceId, Name = d.Name };
         Model.SkipIfDevicesPresent.Add(m);
         SkipDevices.Add(m);
+        _changed(this);
+    }
+
+    public void AddHideDevice(DeviceInfo d)
+    {
+        if (Model.HideDevices.Any(m => m.Matches(d))) return;
+        var m = new DeviceMatch { DeviceId = d.DeviceId, Name = d.Name };
+        Model.HideDevices.Add(m);
+        HideDevices.Add(m);
+        _changed(this);
+    }
+
+    public void RemoveHideDevice(DeviceMatch m)
+    {
+        Model.HideDevices.Remove(m);
+        HideDevices.Remove(m);
         _changed(this);
     }
 
@@ -1050,6 +1069,9 @@ public sealed class MainViewModel : Observable
     public string LiveText { get => _liveText; private set => Set(ref _liveText, value); }
     public string DetailsText => string.Join(Environment.NewLine, _s.StatusLines());
     public bool InterceptionRunning => _s.Interception?.IsRunning == true;
+    public bool HidHideInstalled => _s.HidHide.IsAvailable;
+    /// <summary>What HidHide is doing ("hiding 1 device from games", or why it can't).</summary>
+    public string HidHideStatus => _s.HidHide.Status;
 
     public bool IsMapping
     {
@@ -1588,10 +1610,27 @@ public sealed class MainViewModel : Observable
         return deviceId;
     }
 
-    private void PushToEngine() => _s.Engine.SetProfiles(Models);
+    private void PushToEngine()
+    {
+        _s.Engine.SetProfiles(Models);
+        UpdateHiddenDevices();
+    }
+
+    /// <summary>Asks HidHide to hide the devices of the switched-on profiles' "Hide from games" lists (while mapping is on).</summary>
+    private void UpdateHiddenDevices()
+    {
+        var devices = _s.Inputs.Devices.ToList();
+        var paths = new List<string>();
+        foreach (var m in HiddenDevices.Wanted(Models, _s.Runner.IsMapping))
+            if (devices.FirstOrDefault(d => m.Matches(d)) is { } d && _s.DirectInput?.InstancePath(d.DeviceId) is { } path)
+                paths.Add(path);
+        _s.HidHide.Want(paths);
+    }
 
     private void Refresh()
     {
+        UpdateHiddenDevices();
+        Raise(nameof(HidHideStatus));
         var now = _s.Inputs.Devices.ToList();
         if (!now.SequenceEqual(Devices))
         {

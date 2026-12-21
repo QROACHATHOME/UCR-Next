@@ -32,6 +32,8 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
         public string AltId = "";
         /// <summary>USB serial number or port hash (see DeviceKeys).</summary>
         public string Key = "";
+        /// <summary>Windows device instance path of the HID device ("HID\\VID_3416&PID_1018\\…"), for HidHide; "" if unknown.</summary>
+        public string InstancePath = "";
         public required string BaseName;
         public string Name = "";
         public int Buttons, Povs;
@@ -72,6 +74,16 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
     public string Status { get; private set; }
     public string Name => "DirectInput";
     public IReadOnlyList<DeviceInfo> Devices => _devices;
+
+    /// <summary>The Windows device instance path of a connected device (its id or older id), or null.</summary>
+    public string? InstancePath(string deviceId)
+    {
+        lock (_lock)
+        {
+            var p = _pads.FirstOrDefault(p => p.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase) || p.AltId.Equals(deviceId, StringComparison.OrdinalIgnoreCase));
+            return p is null || p.InstancePath.Length == 0 ? null : p.InstancePath;
+        }
+    }
 
     /// <summary>"dinput:046D:C24F#1" — vendor id, product id, 1-based instance among identical devices (older ids, still accepted).</summary>
     public static string DeviceId(int vid, int pid, int instance) => $"dinput:{vid:X4}:{pid:X4}#{instance}";
@@ -209,6 +221,7 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
             var pad = new Pad { Device = dev, Instance = inst.InstanceGuid, Vid = vid, Pid = pid, BaseName = inst.ProductName.Trim() };
             string? path = null;
             try { path = dev.Properties.InterfacePath; } catch { }
+            if (!string.IsNullOrEmpty(path)) pad.InstancePath = DeviceKeys.InstanceIdFromPath(path).ToUpperInvariant();
             pad.Key = string.IsNullOrEmpty(path) ? "G" + DeviceKeys.Hash(inst.InstanceGuid.ToString()) : DeviceKeys.For(path).Value;
             foreach (var obj in dev.GetObjects(DeviceObjectTypeFlags.Axis))
             {
