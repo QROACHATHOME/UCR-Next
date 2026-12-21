@@ -218,19 +218,6 @@ public sealed class OutputRef : IEquatable<OutputRef>
     public bool IsTrigger => IsPad && Kind == OutputKind.Axis &&
                              (Index == (int)XboxAxis.LeftTrigger || Index == (int)XboxAxis.RightTrigger);
 
-    /// <summary>
-    /// The same output with the left and right triggers exchanged (<see cref="Profile.SwapTriggers"/>):
-    /// Xbox 360 LT ↔ RT, DualShock 4 L2 ↔ R2 (analog and button). Any other output is returned unchanged.
-    /// </summary>
-    public OutputRef WithTriggersSwapped()
-    {
-        int Other(int a, int b) => Index == a ? b : a;
-        if (IsTrigger) return new(Target, Kind, Other((int)XboxAxis.LeftTrigger, (int)XboxAxis.RightTrigger), Device);
-        if (Target == OutputTarget.DualShock4 && Kind == OutputKind.Button && Index is (int)Ds4Button.L2 or (int)Ds4Button.R2)
-            return new(Target, Kind, Other((int)Ds4Button.L2, (int)Ds4Button.R2), Device);
-        return this;
-    }
-
     public bool Equals(OutputRef? o) =>
         o is not null && Target == o.Target && Kind == o.Kind && Index == o.Index && Device == o.Device;
     public override bool Equals(object? obj) => Equals(obj as OutputRef);
@@ -455,9 +442,9 @@ public sealed class Profile
     /// </summary>
     public bool RequireDevices { get; set; }
     /// <summary>
-    /// Swap the left and right triggers of this profile's virtual pads (Xbox 360 LT ↔ RT, DualShock 4 L2 ↔ R2):
-    /// for games with fixed controls (RT = gas, LT = brake) on a cabinet whose pedals are the other way round.
-    /// The bindings keep their outputs; the swap is made when the profile runs, so it can be switched off again.
+    /// While this profile is active, every virtual pad's left and right triggers are swapped (Xbox 360 LT ↔ RT,
+    /// DualShock 4 L2 ↔ R2), whichever active profile drives them: for games with fixed controls (RT = gas, LT = brake)
+    /// on a cabinet whose pedals are the other way round. The bindings keep their outputs.
     /// </summary>
     public bool SwapTriggers { get; set; }
     /// <summary>

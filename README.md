@@ -148,8 +148,9 @@ the drivers you need (see Requirements):
 - **Wait until its controllers are connected** (per profile): the profile stays off until every
   controller its bindings read is plugged in, so a virtual pad never takes an Xbox slot ahead of a
   real pad that's still missing.
-- **Swap triggers** (per profile, *Profile settings → Swap triggers*): the game gets LT where a binding
-  sends RT and the other way round, on every virtual pad of the profile (DualShock 4: L2 ↔ R2). For racing
+- **Swap triggers** (per profile, *Profile settings → Swap triggers*): while the profile is active, every
+  virtual pad sends LT as RT and RT as LT (DualShock 4: L2 ↔ R2), including what other active profiles send to
+  it. For racing
   games with fixed Xbox controls (RT = gas, LT = brake) on a cabinet whose pedals are the other way round.
   The bindings don't change, so unticking it puts things back.
   - **A game that reads a real Xbox controller itself**: *Pass a real Xbox controller through* adds 20

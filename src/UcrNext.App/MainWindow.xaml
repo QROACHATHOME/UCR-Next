@@ -421,7 +421,7 @@
                             </StackPanel>
                             <StackPanel Grid.Row="12" Grid.Column="2">
                                 <CheckBox IsChecked="{Binding SwapTriggers}" Content="Swap left and right triggers (LT ↔ RT)"
-                                          ToolTip="The game gets LT where a binding sends RT and RT where it sends LT, on every virtual pad of this profile (DualShock 4: L2 ↔ R2). The bindings themselves don't change." />
+                                          ToolTip="While this profile is active, every virtual pad sends LT as RT and RT as LT (DualShock 4: L2 ↔ R2), also what other active profiles send to it. The bindings themselves don't change." />
                                 <Button HorizontalAlignment="Left" Content="Pass a real Xbox controller through ▾" Click="AddXboxPassThrough_Click" Margin="0,8,0,0"
                                         ToolTip="For a game that reads a real Xbox controller itself: copies that controller onto a virtual pad, so the swap applies. Hide the real controller from the game with HidHide." />
                             </StackPanel>

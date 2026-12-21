@@ -91,23 +91,52 @@ public class SwapTriggersTests
         var s = Run(Pedals(true, OutputTarget.DualShock4)).Pad.Ds4Last[0];
         Assert.Equal(0, s.Axes[(int)XboxAxis.LeftTrigger], 3);
         Assert.Equal(1, s.Axes[(int)XboxAxis.RightTrigger], 3);
-        Assert.Equal(OutputRef.Ds4(Ds4Button.R2, 1), OutputRef.Ds4(Ds4Button.L2, 1).WithTriggersSwapped());
-        Assert.Equal(OutputRef.Ds4(Ds4Button.Cross), OutputRef.Ds4(Ds4Button.Cross).WithTriggersSwapped());
+        var ps = PadState.ForDs4();
+        ps.Buttons[(int)Ds4Button.L2] = true;
+        ps.SwapTriggers();
+        Assert.True(ps.Buttons[(int)Ds4Button.R2]);
+        Assert.False(ps.Buttons[(int)Ds4Button.L2]);
     }
 
+    /// <summary>
+    /// The cabinet's case: an always-on profile (TeknoRaceBB) sends the pedals to P1's triggers unswapped,
+    /// and the game's profile only ticks Swap triggers. The pad the game reads must still be swapped.
+    /// </summary>
     [Fact]
-    public void Only_the_profile_with_the_option_is_swapped()
+    public void It_swaps_the_pad_also_for_other_active_profiles()
     {
-        var other = new InputRef("fake", InputKind.Axis, 7);
-        var p2 = new Profile { Name = "P2 pad", Bindings = { new Binding { Input = other, Output = OutputRef.Xbox(XboxAxis.LeftTrigger, 1), Settings = { TriggerFullRange = true } } } };
+        var always = Pedals(false);
+        always.Name = "Always on";
+        var game = new Profile { Name = "Game", SwapTriggers = true, Applications = { "game.exe" },
+            Bindings = { new Binding { Input = new InputRef("fake", InputKind.Button, 9), Output = OutputRef.Xbox(XboxButton.A) } } };
         var input = new FakeInput();
         var pad = new FakePad();
         var e = new MappingEngine(input, new FakeKm(), pad);
-        e.SetProfiles(new[] { Pedals(true), p2 });
-        input.Values[Left] = 1; input.Values[Right] = -1; input.Values[other] = 1;
+        e.SetProfiles(new[] { always, game });
+        input.Values[Left] = 1; input.Values[Right] = -1;
+
+        e.ForegroundApp = "game.exe";
         e.Tick();
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
         Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
-        Assert.Equal(1, pad.Last[1].Axes[(int)XboxAxis.LeftTrigger], 3);
+
+        e.ForegroundApp = "explorer.exe"; // the swapping profile is no longer active
+        e.Tick();
+        Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
+    }
+
+    [Fact]
+    public void Two_profiles_sending_the_same_pedals_still_give_one_trigger_each()
+    {
+        var input = new FakeInput();
+        var pad = new FakePad();
+        var e = new MappingEngine(input, new FakeKm(), pad);
+        e.SetProfiles(new[] { Pedals(false), Pedals(true) });
+        input.Values[Left] = 1; input.Values[Right] = -1;
+        e.Tick();
+        Assert.Equal(0, pad.Last[0].Axes[(int)XboxAxis.LeftTrigger], 3);
+        Assert.Equal(1, pad.Last[0].Axes[(int)XboxAxis.RightTrigger], 3);
     }
 
     [Fact]
