@@ -130,6 +130,8 @@ the drivers you need (see Requirements):
   reaches other programs while mapping is on (any device via hooks, one device via Interception)
 - **Block and swap keys on a keyboard** (*View → Keyboard: block and swap keys…*, F5): click keys on a
   picture of a keyboard to block them, or swap them for other keys, per profile — see below
+- **New profile from a game's readme** (*File → New profile from a game's readme…*): paste the controls a
+  game's readme lists and UCR-Next maps them onto your arcade panel, swapping and blocking keys — see below
 - **Per-application profiles**: list programs (e.g. `game.exe`) on a profile and it is only active
   while one of them is in the foreground; profiles without programs are always active
 - **Skip while a device is connected**: e.g. a "pad as steering wheel" profile stays off — and creates
@@ -438,6 +440,32 @@ and keys other bindings read (e.g. a key → Xbox button) an amber one. Hover a 
 - Keys are not blocked while a UCR-Next window is in front: try it in the game, or in Notepad.
 - Stored in the profile as `"BlockedKeys": [9, 53]` (Windows virtual-key codes); changes are saved with **Save**,
   and **Undo** works as for any edit.
+
+## New profile from a game's readme (File → New profile from a game's readme…)
+
+Many PC ports, recompilations and emulators have fixed keys, listed in their readme. Paste that text (or open the
+file) and UCR-Next builds the profile that makes your arcade panel send those keys. It is read on this PC — no
+internet service — and needs your panel in the **Control layout** (F2) with its controls linked (*Link all…*),
+so it knows which key each panel control sends.
+
+1. **Paste the controls.** Lines such as `Player 1   Arrow keys = stick, Space or Z = push, 5 = coin`,
+   `Fire: Left Ctrl`, `P2: IJKL = move, U - punch`, `Up: W, Down: S, Left: A, Right: D` or `F2   TEST switch`.
+   "Arrow keys", "W A S D" / "WASD" and "IJKL" are read as a stick; `Alt+Enter`-style combinations are noted
+   but can't go on one button.
+2. **Choose the controls to use.** One tick box per line; operator menus, test switches, fullscreen and
+   screenshot keys start unticked. The profile is named after the game and, if the readme names the program
+   (`chomp.exe`), only active while it is in front.
+3. **Check what each panel control does.** Sticks go to the player's joystick, buttons in readme order to the
+   player's buttons 1, 2, 3…, coin and start to that player's coin and start. Each row says whether the
+   control already sends the right key, is **swapped** for the game's key, is **blocked** (the panel sends a
+   key the game uses for something else — e.g. your P1 start sends 1, which opens the operator menu), or is
+   left alone. Change any row with its list. Options:
+   - *Give each alternative key its own button*: "Space or Z = push" uses two buttons.
+   - *Xbox controller per player*: for games that also take a controller; the panel then drives virtual pads.
+
+**Create profile** adds it (unsaved, like any new profile) and opens the keyboard view on it to check or
+fine-tune; **Save** keeps it. Swaps are ordinary *key → key* bindings with *Block* on, so they show in the
+bindings list. A panel stick wired as a joystick (axes) gets half-axis bindings instead.
 
 ## Identical devices (two spinners, two sticks)
 

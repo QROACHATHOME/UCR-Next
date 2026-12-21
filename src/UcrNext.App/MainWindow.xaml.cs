@@ -449,6 +449,14 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog() == true && dlg.Result is { } profile) _vm.AddWizardProfile(profile);
     }
 
+    private void ReadmeWizard_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new ReadmeWizard(_vm) { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.Result is not { } profile) return;
+        _vm.AddWizardProfile(profile);
+        ShowKeyboard();
+    }
+
     // ---- Devices list ----
 
     private static DeviceVm? DeviceOf(object sender) => (sender as FrameworkElement)?.DataContext as DeviceVm;

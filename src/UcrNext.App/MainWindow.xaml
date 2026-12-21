@@ -15,6 +15,8 @@
             <MenuItem Header="_File">
                 <MenuItem Header="New profile with the _wizard…" Click="Wizard_Click"
                           ToolTip="Step by step: name and game type, what your controller should act as, then press each control" />
+                <MenuItem Header="New profile from a game's _readme…" Click="ReadmeWizard_Click"
+                          ToolTip="Paste the controls from a game's readme; UCR-Next maps them onto your panel, swapping and blocking keys" />
                 <MenuItem Header="_New empty profile" Click="AddProfile_Click" />
                 <Separator />
                 <MenuItem Header="_Import">
@@ -194,6 +196,7 @@
                         <ui:ListView.ContextMenu>
                             <ContextMenu>
                                 <MenuItem Header="New profile with the wizard…" Click="Wizard_Click" />
+                                <MenuItem Header="New profile from a game's readme…" Click="ReadmeWizard_Click" />
                                 <MenuItem Header="New empty profile" Click="AddProfile_Click" />
                                 <MenuItem Header="Duplicate" InputGestureText="Ctrl+D" Click="DuplicateProfile_Click" />
                                 <MenuItem Header="Copy" InputGestureText="Ctrl+C" Click="CopyProfile_Click" />
