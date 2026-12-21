@@ -45,6 +45,11 @@ public sealed class ReadmeWizard : Window
     // Step 2
     private readonly TextBox _name = new() { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly TextBox _program = new() { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBox _game = new() { MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly TextBox _platform = new() { MinWidth = 220, HorizontalAlignment = HorizontalAlignment.Left };
+    private readonly CheckBox _led = new() { Content = "Also light these buttons in LED-Next", Margin = new Thickness(0, 14, 0, 0) };
+    private readonly TextBlock _ledNote = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.75, Margin = new Thickness(26, 2, 0, 0) };
+    private bool _ledDefaultSet;
     private readonly StackPanel _groups = new();
     private readonly TextBlock _unread = new() { TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Margin = new Thickness(0, 10, 0, 0) };
     private readonly List<(CheckBox Box, GameControlGroup Group)> _groupBoxes = new();
@@ -144,6 +149,12 @@ public sealed class ReadmeWizard : Window
         s.Children.Add(_name);
         s.Children.Add(new TextBlock { Text = "Only active while this program is in front (empty = everywhere)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
         s.Children.Add(_program);
+        s.Children.Add(new TextBlock { Text = "Game name, as your front end (LaunchBox, BigBox…) calls it", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
+        s.Children.Add(_game);
+        s.Children.Add(Text("Kept in the profile's Games list; LED-Next finds the game by this name to light its buttons.", 0.7));
+        s.Children.Add(new TextBlock { Text = "Front-end platform (optional, e.g. Windows or Arcade)", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) });
+        s.Children.Add(_platform);
+        s.Children.Add(Text("Only needed when the same name is on more than one platform.", 0.7));
         s.Children.Add(new TextBlock { Text = "Controls to put on your panel", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 16, 0, 2) });
         s.Children.Add(Text("Untick the ones you don't need. Operator menus, test switches, fullscreen and screenshots start unticked. " +
                             "Keys you leave out are still blocked where your panel would press them by accident.", 0.8));
@@ -163,6 +174,7 @@ public sealed class ReadmeWizard : Window
             return false;
         }
         _name.Text = _readme.Title;
+        _game.Text = _readme.Title;
         _program.Text = _readme.Program ?? "";
         _groups.Children.Clear();
         _groupBoxes.Clear();
@@ -197,6 +209,8 @@ public sealed class ReadmeWizard : Window
         foreach (var w in new[] { 1.1, 1.0, 1.5, 2.2 }) _table.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w, GridUnitType.Star) });
         s.Children.Add(_table);
         s.Children.Add(_summary);
+        s.Children.Add(_led);
+        s.Children.Add(_ledNote);
         return new ScrollViewer { Content = s, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
     }
 
@@ -296,6 +310,27 @@ public sealed class ReadmeWizard : Window
                         "You can change it afterwards in the keyboard view (F5) or the bindings list.";
     }
 
+    /// <summary>What happened to the lights for LED-Next, for the status bar (null if none were sent).</summary>
+    public string? LedNextResult { get; private set; }
+
+    private void SendToLedNext()
+    {
+        var lights = ReadmeMapper.Lights(_rows);
+        var game = _game.Text.Trim().Length > 0 ? _game.Text.Trim() : _name.Text.Trim();
+        if (lights.Count == 0) { LedNextResult = "no buttons to light in LED-Next"; return; }
+        try
+        {
+            var (how, _) = LedNextLink.Send(game, _platform.Text, _program.Text, lights);
+            LedNextResult = how == LedNextDelivery.Pipe
+                ? $"{lights.Count} lit control(s) sent to LED-Next (see its status bar)"
+                : $"{lights.Count} lit control(s) left for LED-Next; it picks them up when it starts";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LedNextResult = "couldn't send the lights to LED-Next: " + ex.Message;
+        }
+    }
+
     // ---------- navigation ----------
 
     private void Show(int step)
@@ -311,7 +346,15 @@ public sealed class ReadmeWizard : Window
         };
         _back.IsEnabled = _step > 0;
         _next.Content = _step == 2 ? "Create profile" : "Next";
-        if (_step == 2) Remap();
+        if (_step == 2)
+        {
+            Remap();
+            bool running = LedNextLink.IsRunning();
+            if (!_ledDefaultSet) { _led.IsChecked = running; _ledDefaultSet = true; }
+            _ledNote.Text = (running ? "LED-Next is running. " : "LED-Next isn't running: it picks them up when it starts. ") +
+                            $"It keeps them as the template \"UCR-Next: {_game.Text.Trim()}\" and lights them for that game when the name matches one game " +
+                            "that has no lights of your own yet.";
+        }
     }
 
     private void Next()
@@ -330,7 +373,8 @@ public sealed class ReadmeWizard : Window
                 Show(2);
                 break;
             default:
-                Result = ReadmeMapper.BuildProfile(_readme!, _name.Text.Trim(), _program.Text.Trim(), _rows);
+                Result = ReadmeMapper.BuildProfile(_readme!, _name.Text.Trim(), _program.Text.Trim(), _rows, _game.Text);
+                if (_led.IsChecked == true) SendToLedNext();
                 DialogResult = true;
                 break;
         }

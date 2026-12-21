@@ -3,7 +3,7 @@ namespace UcrNext.Core.Tests;
 /// <summary>New profile from a game's readme: reading the controls and mapping them onto the panel.</summary>
 public class GameReadmeTests
 {
-    private const string Chomp = """
+    internal const string Chomp = """
         Pac-Man Battle Royale Chompionship 0.5.12 - Windows (static recompilation)
         ==========================================================================
 
@@ -84,7 +84,7 @@ public class GameReadmeTests
     }
 
     /// <summary>A 2-player panel wired like a standard I-PAC (MAME's default keys).</summary>
-    private static PanelLayout IpacPanel()
+    internal static PanelLayout IpacPanel()
     {
         var panel = PanelTemplates.All.First(t => t.Name == "2-player arcade panel").Build();
         void Link(string id, string part, int vk) =>

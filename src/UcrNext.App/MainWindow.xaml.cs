@@ -454,6 +454,7 @@ public partial class MainWindow : Window
         var dlg = new ReadmeWizard(_vm) { Owner = this };
         if (dlg.ShowDialog() != true || dlg.Result is not { } profile) return;
         _vm.AddWizardProfile(profile);
+        if (dlg.LedNextResult is { } led) _vm.Status += " · " + led;
         ShowKeyboard();
     }
 

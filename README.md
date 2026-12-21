@@ -454,7 +454,9 @@ so it knows which key each panel control sends.
    but can't go on one button.
 2. **Choose the controls to use.** One tick box per line; operator menus, test switches, fullscreen and
    screenshot keys start unticked. The profile is named after the game and, if the readme names the program
-   (`chomp.exe`), only active while it is in front.
+   (`chomp.exe`), only active while it is in front. **Game name** is the name your front end (LaunchBox, BigBox…)
+   uses — it goes in the profile's Games list and is how LED-Next finds the game; **platform** is optional, for a
+   name that is on more than one platform.
 3. **Check what each panel control does.** Sticks go to the player's joystick, buttons in readme order to the
    player's buttons 1, 2, 3…, coin and start to that player's coin and start. Each row says whether the
    control already sends the right key, is **swapped** for the game's key, is **blocked** (the panel sends a
@@ -462,6 +464,12 @@ so it knows which key each panel control sends.
    left alone. Change any row with its list. Options:
    - *Give each alternative key its own button*: "Space or Z = push" uses two buttons.
    - *Xbox controller per player*: for games that also take a controller; the panel then drives virtual pads.
+
+**Also light these buttons in LED-Next** (ticked when [LED-Next](https://github.com/QROACHATHOME/LED-Next) is running)
+sends the controls the game uses, with what each does, to LED-Next. LED-Next keeps them as the template
+"UCR-Next: *game name*" and, when the name matches one game that has no lights of your own, lights them for that
+game. When LED-Next isn't running they wait in `%LOCALAPPDATA%\LED-Next\inbox` until it starts. Needs a LED-Next
+with this feature (after 0.2.3).
 
 **Create profile** adds it (unsaved, like any new profile) and opens the keyboard view on it to check or
 fine-tune; **Save** keeps it. Swaps are ordinary *key → key* bindings with *Block* on, so they show in the

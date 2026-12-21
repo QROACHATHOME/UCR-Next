@@ -505,6 +505,33 @@ public static class ReadmeMapper
         return (rows, warnings);
     }
 
+    /// <summary>
+    /// The panel controls the game uses, for LED-Next to light: every control whose part sends the game something
+    /// (one entry per joystick), with what it does ("push") as the label.
+    /// </summary>
+    public static List<LedLight> Lights(IEnumerable<ReadmeMapRow> rows)
+    {
+        var list = new List<LedLight>();
+        foreach (var r in rows)
+        {
+            if (r.Outcome is not (ReadmeMapOutcome.Same or ReadmeMapOutcome.Swap or ReadmeMapOutcome.Bind)) continue;
+            if (list.Any(l => l.Control == r.Control.Id)) continue;
+            string kind = r.Control.Kind switch
+            {
+                PanelControlKind.Joystick or PanelControlKind.AnalogStick => "stick",
+                PanelControlKind.Start => "start",
+                PanelControlKind.Coin => "coin",
+                PanelControlKind.Button => "button",
+                _ => r.Control.Kind.ToString().ToLowerInvariant(),
+            };
+            var label = Regex.Replace(r.What, @"^P\d\s+", "");
+            if (kind == "stick") label = Regex.Replace(label, @"\s+(up|down|left|right)$", "", RegexOptions.IgnoreCase);
+            int number = kind == "button" ? ButtonNumber(r.Control) : 0;
+            list.Add(new LedLight(r.Control.Id, kind, r.Control.Player, number == 1000 ? 0 : number, label));
+        }
+        return list;
+    }
+
     /// <summary>"P1 push" for a key the readme lists.</summary>
     public static string? WhatUses(GameReadme readme, int vk)
     {
@@ -519,11 +546,12 @@ public static class ReadmeMapper
     /// The profile: a binding (with Block on) for each swapped or bound control, and the panel keys the
     /// game uses for something else as blocked keys. It waits for the game's program when the readme names one.
     /// </summary>
-    public static Profile BuildProfile(GameReadme readme, string name, string? program, IEnumerable<ReadmeMapRow> rows)
+    public static Profile BuildProfile(GameReadme readme, string name, string? program, IEnumerable<ReadmeMapRow> rows, string? gameName = null)
     {
         var p = new Profile { Name = name.Length > 0 ? name : "New game" };
         if (!string.IsNullOrWhiteSpace(program)) p.Applications.Add(program.Trim());
-        if (readme.Title.Length > 0) p.Games.Add(readme.Title);
+        var game = string.IsNullOrWhiteSpace(gameName) ? readme.Title : gameName.Trim();
+        if (game.Length > 0) p.Games.Add(game);
         foreach (var r in rows)
         {
             switch (r.Outcome)
