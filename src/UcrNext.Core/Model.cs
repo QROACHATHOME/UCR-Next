@@ -444,6 +444,17 @@ public sealed class Profile
     /// are never plugged in for a missing controller (and real pads keep their XInput slots).
     /// </summary>
     public bool RequireDevices { get; set; }
+    /// <summary>
+    /// While this profile is active, every virtual pad's left and right triggers are swapped (Xbox 360 LT ↔ RT,
+    /// DualShock 4 L2 ↔ R2), whichever active profile drives them: for games with fixed controls (RT = gas, LT = brake)
+    /// on a cabinet whose pedals are the other way round. The bindings keep their outputs.
+    /// </summary>
+    public bool SwapTriggers { get; set; }
+    /// <summary>
+    /// Devices hidden from games (through the HidHide driver) while this profile is switched on and mapping is on,
+    /// e.g. pedals a game would otherwise read directly instead of the virtual pad. UCR-Next itself still reads them.
+    /// </summary>
+    public List<DeviceMatch> HideDevices { get; set; } = new();
     /// <summary>Free-form list of games that use this profile (shown in the UI, used by "ucrnext game").</summary>
     public List<string> Games { get; set; } = new();
     /// <summary>Kind of game ("Racing", "Light gun"…, see <see cref="GameTypes"/>; any text allowed). Empty = none. Groups the profile list.</summary>

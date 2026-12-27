@@ -183,6 +183,7 @@ public class AutomationApiTests
     [InlineData("profile.update", """{"Profile":"Racing","Changes":{"Name":"x"},"Save":"maybe"}""")]
     [InlineData("profile.update", """{"Profile":"Racing","Changes":{"BlockedKeys":[999]}}""")]
     [InlineData("profile.update", """{"Profile":"Racing","Changes":{"Applications":[null]}}""")]
+    [InlineData("profile.update", """{"Profile":"Racing","Changes":{"HideDevices":[null]}}""")]
     [InlineData("binding.add", """{"Profile":"Racing","Bindings":[{"Output":"Xbox 360 #9: A"}]}""")]
     [InlineData("binding.add", """{"Profile":"Racing","Bindings":[{"Output":{"Target":"Xbox360","Kind":"Button","Index":99}}]}""")]
     [InlineData("binding.add", """{"Profile":"Racing","Bindings":[{"Output":{"Target":"Xbox360","Kind":"Button","Index":1,"Device":7}}]}""")]

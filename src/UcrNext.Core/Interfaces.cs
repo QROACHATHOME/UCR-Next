@@ -53,6 +53,14 @@ public sealed class PadState : IEquatable<PadState>
     public override bool Equals(object? obj) => Equals(obj as PadState);
     public override int GetHashCode() => 0;
 
+    /// <summary>Exchanges the left and right triggers (analog, and a DualShock 4's L2 / R2 buttons).</summary>
+    public void SwapTriggers()
+    {
+        (Axes[(int)XboxAxis.LeftTrigger], Axes[(int)XboxAxis.RightTrigger]) = (Axes[(int)XboxAxis.RightTrigger], Axes[(int)XboxAxis.LeftTrigger]);
+        if (Buttons.Length == Enum.GetValues<Ds4Button>().Length)
+            (Buttons[(int)Ds4Button.L2], Buttons[(int)Ds4Button.R2]) = (Buttons[(int)Ds4Button.R2], Buttons[(int)Ds4Button.L2]);
+    }
+
     public void CopyFrom(PadState o)
     {
         Array.Copy(o.Buttons, Buttons, Buttons.Length);

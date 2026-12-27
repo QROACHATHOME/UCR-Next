@@ -126,7 +126,7 @@ public static class ProfileJson
             if (list.Any(x => x is null)) throw new ArgumentException($"{name} can't contain null");
         }
         NoNulls(p.Applications, nameof(p.Applications)); NoNulls(p.Games, nameof(p.Games)); NoNulls(p.Groups, nameof(p.Groups));
-        NoNulls(p.SkipIfDevicesPresent, nameof(p.SkipIfDevicesPresent)); NoNulls(p.Bindings, nameof(p.Bindings));
+        NoNulls(p.SkipIfDevicesPresent, nameof(p.SkipIfDevicesPresent)); NoNulls(p.HideDevices, nameof(p.HideDevices)); NoNulls(p.Bindings, nameof(p.Bindings));
         if (p.Name.Trim().Length == 0) throw new ArgumentException("a profile needs a name");
         if (p.BlockedKeys.Any(k => k is < 1 or > 255)) throw new ArgumentException("BlockedKeys are Windows key codes, 1 to 255");
         if (p.Bindings.GroupBy(b => b.Id).Any(g => g.Count() > 1)) throw new ArgumentException("two bindings have the same Id");
