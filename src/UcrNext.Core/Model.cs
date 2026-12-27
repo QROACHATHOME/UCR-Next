@@ -425,6 +425,9 @@ public sealed class Profile
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "New profile";
+    /// <summary>When the profile was made. Profiles from before this was recorded get their file's date (see <see cref="ProfileStore"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateTimeOffset? Created { get; set; }
     public bool Enabled { get; set; } = true;
     /// <summary>
     /// Executable names (e.g. "game.exe"). When non-empty the profile is only active while one of

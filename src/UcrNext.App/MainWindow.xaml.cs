@@ -53,12 +53,17 @@ public partial class MainWindow : Window
         _bannerTimer.Tick += (_, _) => { _bannerTimer.Stop(); ActivationBanner.Visibility = Visibility.Collapsed; };
         vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Selected)) AnimateProfileSwitch(); };
         StateChanged += OnStateChanged;
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.GroupProfilesByType)) ApplyProfileGrouping(); };
-        ApplyProfileGrouping();
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(MainViewModel.GroupProfilesByType) or nameof(MainViewModel.ProfileSort)
+            or nameof(MainViewModel.ProfileShow) or nameof(MainViewModel.ProfileFind)) ApplyProfileView(); };
+        ((System.Collections.Specialized.INotifyCollectionChanged)ProfileList.Items).CollectionChanged += (_, _) => OnShownProfilesChanged();
+        ApplyProfileView();
     }
 
-    /// <summary>View → Group profiles by game type: headings per type, profiles keep their order inside each.</summary>
-    private void ApplyProfileGrouping()
+    /// <summary>
+    /// What the profile list shows and in which order: the filter and sort above it, and (View → Group profiles
+    /// by game type) headings per type with that order inside each. Kept up to date as profiles change.
+    /// </summary>
+    private void ApplyProfileView()
     {
         if (System.Windows.Data.CollectionViewSource.GetDefaultView(_vm.Profiles) is not System.Windows.Data.ListCollectionView view) return;
         using (view.DeferRefresh())
@@ -66,33 +71,54 @@ public partial class MainWindow : Window
             view.GroupDescriptions.Clear();
             view.LiveGroupingProperties.Clear();
             view.LiveSortingProperties.Clear();
+            view.LiveFilteringProperties.Clear();
+            view.Filter = x => x is ProfileVm p && _vm.IsShown(p);
+            view.LiveFilteringProperties.Add(nameof(ProfileVm.Name));
+            view.LiveFilteringProperties.Add(nameof(ProfileVm.Enabled));
+            view.LiveFilteringProperties.Add(nameof(ProfileVm.IsActive));
+            view.IsLiveFiltering = true;
+            view.CustomSort = new ProfileOrder(_vm);
+            view.LiveSortingProperties.Add(nameof(ProfileVm.Name));
             if (_vm.GroupProfilesByType)
             {
                 view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(nameof(ProfileVm.GameTypeGroup)));
-                view.CustomSort = new ByTypeThenOrder(_vm.Profiles);
                 view.LiveGroupingProperties.Add(nameof(ProfileVm.GameTypeGroup));
                 view.LiveSortingProperties.Add(nameof(ProfileVm.GameTypeGroup));
-                view.IsLiveGrouping = true;
-                view.IsLiveSorting = true;
             }
-            else
-            {
-                view.CustomSort = null;
-                view.IsLiveGrouping = false;
-                view.IsLiveSorting = false;
-            }
+            view.IsLiveGrouping = _vm.GroupProfilesByType;
+            view.IsLiveSorting = true;
         }
-        if (_vm.Selected is { } sel) ProfileList.ScrollIntoView(sel);
+        OnShownProfilesChanged();
+        if (_vm.Selected is { } sel && ProfileList.Items.Contains(sel)) ProfileList.ScrollIntoView(sel);
     }
 
-    /// <summary>Game type (alphabetical, "No game type" last), then the profile's place in the list.</summary>
-    private sealed class ByTypeThenOrder(System.Collections.ObjectModel.ObservableCollection<ProfileVm> order) : System.Collections.IComparer
+    private bool _shownChangedPending;
+
+    /// <summary>Updates "2 of 9 shown" and selects the open profile again when it is back in the list.</summary>
+    private void OnShownProfilesChanged()
+    {
+        if (_shownChangedPending) return;
+        _shownChangedPending = true;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
+        {
+            _shownChangedPending = false;
+            int shown = ProfileList.Items.Count, all = _vm.Profiles.Count;
+            ProfileCountText.Text = shown == 0 ? $"No profile matches ({all} hidden)" : $"{shown} of {all} profiles shown";
+            ProfileCountText.Visibility = shown == all ? Visibility.Collapsed : Visibility.Visible;
+            // By index: the list still names the hidden profile as its SelectedItem, but nothing is selected.
+            if (_vm.Selected is { } sel && ProfileList.SelectedIndex < 0) ProfileList.SelectedIndex = ProfileList.Items.IndexOf(sel);
+        });
+    }
+
+    /// <summary>Game type when grouped (alphabetical, "No game type" last), then the chosen order.</summary>
+    private sealed class ProfileOrder(MainViewModel vm) : System.Collections.IComparer
     {
         public int Compare(object? x, object? y)
         {
             if (x is not ProfileVm a || y is not ProfileVm b) return 0;
-            int c = GameTypes.Compare(a.GameTypeGroup, b.GameTypeGroup);
-            return c != 0 ? c : order.IndexOf(a).CompareTo(order.IndexOf(b));
+            int c = vm.GroupProfilesByType ? GameTypes.Compare(a.GameTypeGroup, b.GameTypeGroup) : 0;
+            if (c == 0) c = ProfileListFilter.Compare(vm.ProfileSort, a.Model, b.Model);
+            return c != 0 ? c : vm.Profiles.IndexOf(a).CompareTo(vm.Profiles.IndexOf(b));
         }
     }
 

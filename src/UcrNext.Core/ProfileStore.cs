@@ -27,7 +27,7 @@ public sealed class ProfileStore
             try
             {
                 var p = JsonSerializer.Deserialize<Profile>(File.ReadAllText(file), Options);
-                if (p is not null) list.Add(p);
+                if (p is not null) { p.Created ??= FileDate(file); list.Add(p); }
             }
             catch (JsonException)
             {
@@ -39,6 +39,7 @@ public sealed class ProfileStore
 
     public void Save(Profile profile)
     {
+        profile.Created ??= DateTimeOffset.Now;
         var path = PathFor(profile);
         var tmp = path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(profile, Options));
@@ -62,8 +63,23 @@ public sealed class ProfileStore
     public Profile? Load(Guid id)
     {
         var path = Path.Combine(Directory, id.ToString("N") + ".json");
-        try { return File.Exists(path) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(path), Options) : null; }
+        try
+        {
+            var p = File.Exists(path) ? JsonSerializer.Deserialize<Profile>(File.ReadAllText(path), Options) : null;
+            if (p is not null) p.Created ??= FileDate(path);
+            return p;
+        }
         catch (JsonException) { return null; }
+    }
+
+    /// <summary>
+    /// Best guess for a profile saved before the creation date was recorded: the older of the file's two dates
+    /// (every save replaces the file, and copying a file keeps only its "modified" date).
+    /// </summary>
+    private static DateTimeOffset FileDate(string path)
+    {
+        DateTime created = File.GetCreationTime(path), written = File.GetLastWriteTime(path);
+        return created < written ? created : written;
     }
 
     private string PathFor(Profile p) => Path.Combine(Directory, p.Id.ToString("N") + ".json");

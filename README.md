@@ -155,6 +155,12 @@ the drivers you need (see Requirements):
 - **Game types**: tag a profile *Racing*, *Light gun*, *Fighting*… (or your own), and tick
   *Group by game type* to list the profiles under a heading per type
 - **Sound when a profile becomes active** (per profile, wav/mp3/…), e.g. when its game comes to the front
+- **Filter and sort the profile list** (the boxes above it): show all profiles, only those **switched on**, or
+  only those **active right now** (mapping is on, and their program and controllers are there); sort by name
+  (A to Z, Z to A) or by the **date and time they were created** (newest or oldest first), which each profile
+  shows; or find one by part of its name. Profiles made before version 0.26 show the date of their file.
+- **Hooks for scripts**: read and change every profile setting, use profiles and see their live state without
+  the window: `ucrnext api …`, see [Automation](#automation-ucrnext-api)
 - **Games list per profile**, plus `ucrnext game "<name>"` to switch to the right profile from a launcher
 - **UCR import**: *File → Import → UCR profiles* reads UCR's `context.xml` (see below)
 - **Background mode**: tray icon (optional), start hidden at Windows logon (optionally as administrator)
@@ -276,6 +282,7 @@ ucrnext import <context.xml> [--per-device]   import UCR profiles (works even wh
 ucrnext save                   save edits made in the window
 ucrnext reload                 reload profiles from disk (after editing the JSON by hand; drops unsaved edits)
 ucrnext show | hide            show or hide the window
+ucrnext api <method> [...]     read and change everything as JSON, for scripts (see Automation below)
 ucrnext quit [--save|--discard]  exit UCR-Next (with unsaved edits it refuses unless told what to do with them)
 
 ucrnext launch [--silent] [--start]               start UCR-Next if it is not running (--silent: tray only)
@@ -285,6 +292,57 @@ ucrnext autostart [status|off|logon|elevated]     start with Windows
 Exit code 0 = OK, 1 = error or UCR-Next not running, 2 = usage error. Handy for scripts,
 launchers (e.g. HyperSpin/RocketLauncher pre-launch commands) and Stream Deck buttons:
 `ucrnext solo "Racing Wheel" && ucrnext start`.
+
+## Automation: `ucrnext api`
+
+For scripts and AI assistants: everything about profiles as JSON, from the running app, with no need to look at
+or click in the window (which follows along).
+
+```
+ucrnext api help                                       every method with its arguments
+ucrnext api schema                                     every setting: type, default, meaning, allowed values
+ucrnext api schema Type=AxisSettings                   just one part of it
+ucrnext api profile.list Show=On Sort=NewestFirst      the profiles, filtered and sorted as in the window
+ucrnext api profile.get Profile="Racing Wheel"         every setting of a profile, and what's wrong with it
+ucrnext api profile.create Settings=@new.json Save=true
+ucrnext api profile.update Profile="Racing Wheel" Changes=@changes.json
+ucrnext api binding.update Profile="Racing Wheel" Binding=Gas Changes=@changes.json
+ucrnext api profile.use Profile="Racing Wheel"         only this profile on, and start mapping
+ucrnext api profile.enable Profile="Racing Wheel" On=false
+ucrnext api mapping.set On=false                       stop mapping
+ucrnext api state                                      mapping, active profiles, unsaved changes, drivers, devices
+ucrnext api live                                       input and output of every active binding, virtual pads, held keys
+ucrnext api input.wait                                 waits for a press and tells which control it was
+ucrnext api input.simulate Input=@input.json Value=0.5 tries the active profiles as if that control was used
+ucrnext api devices.list / outputs.list Find="Xbox 360 #1"
+ucrnext api save / undo / redo / revert
+```
+
+Arguments are `Name=value`; `Name=@file` takes the value from a file, `@file` or `-` (standard input) takes all of
+them as one JSON object. Files avoid the quoting trouble JSON has on a command line. The answer is
+`{"ok": true, "result": …}` or `{"ok": false, "error": "…"}`, and the exit code is 0 or 1.
+
+A new profile only needs the settings that differ from the defaults, and an output can be given by its name:
+
+```json
+{
+  "Name": "Daytona", "GameType": "Racing", "Applications": ["daytona.exe"],
+  "Bindings": [
+    { "Name": "Gas", "Group": "Pedals", "Output": "Xbox 360 #1: RightTrigger",
+      "Input": { "DeviceId": "xinput:0", "Kind": "Trigger", "Index": 1 },
+      "Settings": { "Deadzone": 0.05 } }
+  ]
+}
+```
+
+- Changes are partial: only what is listed changes, and `null` puts a setting back to its default. A list
+  (`Games`, `Bindings`…) is replaced as a whole; use `binding.add`, `binding.update` and `binding.delete` for single
+  bindings. A misspelt setting is an error and changes nothing.
+- As in the window, a change works at once, is one undo step, and is kept only after `save` (or `Save=true`, which
+  saves every unsaved change). Switching a profile on or off is saved at once. New profiles start switched off.
+- While a dialog is open in UCR-Next, changes are refused, so nothing is pulled out from under it.
+- `input.simulate` really sends the outputs (keys, mouse, virtual pads) to Windows.
+- Only programs of the same Windows user can use it (it goes through the same named pipe as the other commands).
 
 ## Live view (View → Live view…, F3)
 
@@ -511,7 +569,7 @@ Expand **Profile settings** above the bindings list:
 
 - **Game type** — pick *Racing*, *Light gun*, *Fighting*, *Flight*… or type your own. It shows as a tag
   in the profile list, and *Group by game type* (above the list, or the *View* menu) lists the profiles
-  under a heading per type, keeping their order inside each.
+  under a heading per type, sorted inside each as chosen above the list.
 - **Sound when active** — a sound file played each time the profile becomes active while mapping is on:
   when mapping starts, when it is switched on, or when its program comes to the front. ▶ plays it now.
   *Settings → When a profile turns on → Play its activation sound* turns all of them off.

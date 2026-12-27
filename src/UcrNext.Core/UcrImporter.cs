@@ -794,6 +794,7 @@ public sealed class UcrImportResult
             if (existing.TryGetValue(p.Id, out var old))
             {
                 p.Enabled = old.Enabled;
+                p.Created = old.Created;
                 p.Applications = old.Applications;
                 p.Games = old.Games;
                 p.SkipIfDevicesPresent = old.SkipIfDevicesPresent;

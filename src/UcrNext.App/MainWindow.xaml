@@ -190,7 +190,22 @@
                     </DockPanel>
                     <CheckBox DockPanel.Dock="Top" Margin="4,0,0,6" Content="Group by game type" IsChecked="{Binding GroupProfilesByType}"
                               ToolTip="Show the profiles under a heading per game type (set it in Profile settings)" />
-                    <ui:ListView x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}"
+                    <Grid DockPanel.Dock="Top" Margin="2,0,2,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <TextBlock Text="Show" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding ProfileShowChoices}" SelectedValuePath="Value" SelectedValue="{Binding ProfileShow}"
+                                  AutomationProperties.Name="Show profiles"
+                                  ToolTip="Switched on: every profile whose switch is on. Active right now: only those working at this moment (mapping on, and their program and controllers are there)." />
+                        <TextBlock Grid.Row="1" Text="Sort" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ProfileSortChoices}" SelectedValuePath="Value" SelectedValue="{Binding ProfileSort}"
+                                  Margin="0,4,0,0" AutomationProperties.Name="Sort profiles" ToolTip="By name, or by the date and time each profile was created" />
+                        <TextBlock Grid.Row="2" Text="Find" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProfileFind, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="Find a profile by name" ToolTip="Show only profiles with this text in their name" />
+                    </Grid>
+                    <TextBlock x:Name="ProfileCountText" DockPanel.Dock="Top" Style="{StaticResource Faint}" Margin="4,0,0,4" Visibility="Collapsed" />
+                    <ui:ListView x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedInList}"
                              HorizontalContentAlignment="Stretch" KeyDown="ProfileList_KeyDown"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ui:ListView.ContextMenu>
@@ -267,6 +282,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Text="{Binding AppsSummary}" Style="{StaticResource Faint}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CreatedText}" Style="{StaticResource Faint}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding GamesSummary}" FontSize="11" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DockPanel>
