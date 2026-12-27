@@ -19,6 +19,8 @@ public sealed class AppSettings
     public bool MinimizeToTray { get; set; }
     /// <summary>The profile list is shown in groups by game type.</summary>
     public bool GroupProfilesByType { get; set; }
+    /// <summary>Order of the profile list.</summary>
+    public ProfileSort ProfileSort { get; set; }
     /// <summary>Play each profile's activation sound (when it has one).</summary>
     public bool PlayActivationSounds { get; set; } = true;
     /// <summary>Open the live view when a profile becomes active while the UCR-Next window is in front.</summary>

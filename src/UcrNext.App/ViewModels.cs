@@ -533,6 +533,29 @@ public sealed class ProfileVm : Observable
         set { if (Model.RequireDevices == value) return; Model.RequireDevices = value; Raise(); _changed(this); }
     }
 
+    /// <summary>Swap the virtual pads' left and right triggers (LT ↔ RT, L2 ↔ R2) while this profile runs.</summary>
+    public bool SwapTriggers
+    {
+        get => Model.SwapTriggers;
+        set { if (Model.SwapTriggers == value) return; Model.SwapTriggers = value; Raise(); _changed(this); }
+    }
+
+    /// <summary>
+    /// Adds bindings that copy the real Xbox controller <paramref name="deviceId"/> onto the first virtual
+    /// Xbox 360 pad this profile doesn't use yet, in a group of their own. Returns the pad (0 = P1).
+    /// </summary>
+    public int AddXboxPassThrough(string deviceId, string deviceName)
+    {
+        var used = Model.Bindings.Where(b => b.Output?.Target == OutputTarget.Xbox360).Select(b => b.Output!.Device).ToHashSet();
+        int pad = Enumerable.Range(0, OutputRef.MaxXboxPads).FirstOrDefault(p => !used.Contains(p), OutputRef.MaxXboxPads - 1);
+        var g = new BindingGroup { Name = $"{deviceName} → Xbox 360 P{pad + 1}", Color = NextColor() };
+        Model.Groups.Add(g);
+        var added = XboxPassThrough.Bindings(deviceId, pad, g.Id);
+        Model.Bindings.AddRange(added);
+        ShowAddedBindings(added);
+        return pad;
+    }
+
     public ProfileVm(Profile model, Action<ProfileVm> changed, Action<ProfileVm> enabledChanged)
     {
         Model = model; _enabledChanged = enabledChanged;
@@ -540,6 +563,7 @@ public sealed class ProfileVm : Observable
         _ungrouped = new GroupVm(this, null);
         foreach (var b in model.Bindings) Bindings.Add(NewBindingVm(b));
         foreach (var d in model.SkipIfDevicesPresent) SkipDevices.Add(d);
+        foreach (var d in model.HideDevices) HideDevices.Add(d);
         RebuildGroups();
     }
 
@@ -551,6 +575,16 @@ public sealed class ProfileVm : Observable
     /// <summary>Choices for a binding's group drop-down ("not in a group" first).</summary>
     public ObservableCollection<GroupVm> GroupChoices { get; } = new();
     public ObservableCollection<DeviceMatch> SkipDevices { get; } = new();
+    /// <summary>Devices hidden from games (HidHide) while this profile is on.</summary>
+    public ObservableCollection<DeviceMatch> HideDevices { get; } = new();
+
+    private bool _isActive;
+
+    /// <summary>Working right now (mapping on, its program and controllers there).</summary>
+    public bool IsActive { get => _isActive; set => Set(ref _isActive, value); }
+
+    /// <summary>"Created 27/12/2026 09:30", in the PC's own date format.</summary>
+    public string CreatedText => Model.Created is { } c ? $"Created {c.LocalDateTime:g}" : "";
 
     /// <summary>Has edits that aren't saved yet.</summary>
     public bool IsDirty { get => _isDirty; set => Set(ref _isDirty, value); }
@@ -759,6 +793,22 @@ public sealed class ProfileVm : Observable
         var m = new DeviceMatch { DeviceId = d.DeviceId, Name = d.Name };
         Model.SkipIfDevicesPresent.Add(m);
         SkipDevices.Add(m);
+        _changed(this);
+    }
+
+    public void AddHideDevice(DeviceInfo d)
+    {
+        if (Model.HideDevices.Any(m => m.Matches(d))) return;
+        var m = new DeviceMatch { DeviceId = d.DeviceId, Name = d.Name };
+        Model.HideDevices.Add(m);
+        HideDevices.Add(m);
+        _changed(this);
+    }
+
+    public void RemoveHideDevice(DeviceMatch m)
+    {
+        Model.HideDevices.Remove(m);
+        HideDevices.Remove(m);
         _changed(this);
     }
 
@@ -990,12 +1040,65 @@ public sealed class MainViewModel : Observable
     public string HiddenDevicesText => $"Show hidden devices ({HiddenDeviceCount})";
     public bool AnyHiddenDevices => HiddenDeviceCount > 0 || ShowHiddenDevices;
 
+    /// <summary>
+    /// The profile list's selection. The list clears it when a filter hides the selected profile; the editor
+    /// keeps showing that profile, so only a real choice is passed on.
+    /// </summary>
+    public ProfileVm? SelectedInList
+    {
+        get => _selected;
+        set { if (value is not null) Selected = value; }
+    }
+
+    // ---- Filter and order of the profile list ----
+
+    private ProfileShow _profileShow;
+    private string _profileFind = "";
+
+    /// <summary>A choice in one of the drop-downs above the profile list.</summary>
+    public sealed record ListChoice<T>(T Value, string Text)
+    {
+        public override string ToString() => Text;
+    }
+
+    public IReadOnlyList<ListChoice<ProfileShow>> ProfileShowChoices { get; } = new ListChoice<ProfileShow>[]
+    {
+        new(ProfileShow.All, "All profiles"), new(ProfileShow.On, "Switched on"), new(ProfileShow.Active, "Active right now"),
+    };
+
+    public IReadOnlyList<ListChoice<ProfileSort>> ProfileSortChoices { get; } = new ListChoice<ProfileSort>[]
+    {
+        new(ProfileSort.NameAscending, "Name (A to Z)"), new(ProfileSort.NameDescending, "Name (Z to A)"),
+        new(ProfileSort.NewestFirst, "Created (newest first)"), new(ProfileSort.OldestFirst, "Created (oldest first)"),
+    };
+
+    /// <summary>Not remembered between runs, so profiles never seem to be missing at the next start.</summary>
+    public ProfileShow ProfileShow { get => _profileShow; set => Set(ref _profileShow, value); }
+
+    /// <summary>Only profiles with this text in their name.</summary>
+    public string ProfileFind { get => _profileFind; set => Set(ref _profileFind, value ?? ""); }
+
+    public ProfileSort ProfileSort
+    {
+        get => _s.Settings.ProfileSort;
+        set
+        {
+            if (_s.Settings.ProfileSort == value) return;
+            _s.Settings.ProfileSort = value;
+            _s.SaveSettings();
+            Raise();
+        }
+    }
+
+    public bool IsShown(ProfileVm p) => ProfileListFilter.Matches(ProfileShow, ProfileFind, p.Name, p.Enabled, p.IsActive);
+
     public ProfileVm? Selected
     {
         get => _selected;
         set
         {
             if (!Set(ref _selected, value)) return;
+            Raise(nameof(SelectedInList));
             // Keep the same binding selected when the profile list is rebuilt (undo, reload).
             SelectedBinding = _selectedBindingId is { } id ? value?.Bindings.FirstOrDefault(b => b.Model.Id == id) : null;
         }
@@ -1027,6 +1130,9 @@ public sealed class MainViewModel : Observable
     public string LiveText { get => _liveText; private set => Set(ref _liveText, value); }
     public string DetailsText => string.Join(Environment.NewLine, _s.StatusLines());
     public bool InterceptionRunning => _s.Interception?.IsRunning == true;
+    public bool HidHideInstalled => _s.HidHide.IsAvailable;
+    /// <summary>What HidHide is doing ("hiding 1 device from games", or why it can't).</summary>
+    public string HidHideStatus => _s.HidHide.Status;
 
     public bool IsMapping
     {
@@ -1316,6 +1422,7 @@ public sealed class MainViewModel : Observable
         var now = IsMapping ? _s.Engine.ActiveProfileIds.ToHashSet() : new HashSet<Guid>();
         var started = now.Where(id => !_wasActive.Contains(id)).ToList();
         _wasActive = now;
+        foreach (var x in Profiles) x.IsActive = now.Contains(x.Model.Id);
         if (started.Count == 0) return;
         var names = started.Select(id => Profiles.FirstOrDefault(x => x.Model.Id == id)?.Name).OfType<string>().ToList();
         if (names.Count > 0) ProfilesActivated?.Invoke(names);
@@ -1469,11 +1576,33 @@ public sealed class MainViewModel : Observable
         Status = $"Reloaded {Profiles.Count} profile(s)";
     }
 
+    /// <summary>Adds a finished profile (automation), as one undo step.</summary>
+    public void AddProfile(Profile p)
+    {
+        ApplyPending();
+        InsertProfile(p, Profiles.Count);
+    }
+
+    /// <summary>Swaps in an edited copy of a profile (automation), as one undo step. On/off is left as it is.</summary>
+    public void ReplaceProfile(Profile p)
+    {
+        ApplyPending();
+        if (Profiles.FirstOrDefault(x => x.Model.Id == p.Id) is not { } old) return;
+        bool selected = _selected == old;
+        p.Enabled = old.Model.Enabled;
+        var vm = NewVm(p);
+        Profiles[Profiles.IndexOf(old)] = vm;
+        if (selected) Selected = vm; // keeps the same binding selected
+        CommitChange();
+    }
+
     public ProfileVm AddProfile(string name = "New profile") => InsertProfile(new Profile { Name = name }, Profiles.Count);
 
     private ProfileVm InsertProfile(Profile p, int index)
     {
+        p.Created ??= DateTimeOffset.Now;
         var vm = NewVm(p);
+        if (!IsShown(vm)) { ProfileFind = ""; ProfileShow = ProfileShow.All; } // a new profile must not be hidden by the filter
         Profiles.Insert(Math.Clamp(index, 0, Profiles.Count), vm);
         Selected = vm;
         CommitChange();
@@ -1565,10 +1694,27 @@ public sealed class MainViewModel : Observable
         return deviceId;
     }
 
-    private void PushToEngine() => _s.Engine.SetProfiles(Models);
+    private void PushToEngine()
+    {
+        _s.Engine.SetProfiles(Models);
+        UpdateHiddenDevices();
+    }
+
+    /// <summary>Asks HidHide to hide the devices of the switched-on profiles' "Hide from games" lists (while mapping is on).</summary>
+    private void UpdateHiddenDevices()
+    {
+        var devices = _s.Inputs.Devices.ToList();
+        var paths = new List<string>();
+        foreach (var m in HiddenDevices.Wanted(Models, _s.Runner.IsMapping))
+            if (devices.FirstOrDefault(d => m.Matches(d)) is { } d && _s.DirectInput?.InstancePath(d.DeviceId) is { } path)
+                paths.Add(path);
+        _s.HidHide.Want(paths);
+    }
 
     private void Refresh()
     {
+        UpdateHiddenDevices();
+        Raise(nameof(HidHideStatus));
         var now = _s.Inputs.Devices.ToList();
         if (!now.SequenceEqual(Devices))
         {

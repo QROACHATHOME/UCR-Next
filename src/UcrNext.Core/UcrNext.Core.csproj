@@ -2,5 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>UcrNext.Core</RootNamespace>
+    <!-- UcrNext.Core.xml goes next to the app: the automation API's "schema" explains each setting from it. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573;CS1572;CS1574;CS1587;CS1734</NoWarn>
   </PropertyGroup>
 </Project>

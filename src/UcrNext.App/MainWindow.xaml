@@ -190,7 +190,22 @@
                     </DockPanel>
                     <CheckBox DockPanel.Dock="Top" Margin="4,0,0,6" Content="Group by game type" IsChecked="{Binding GroupProfilesByType}"
                               ToolTip="Show the profiles under a heading per game type (set it in Profile settings)" />
-                    <ui:ListView x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding Selected}"
+                    <Grid DockPanel.Dock="Top" Margin="2,0,2,6">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <TextBlock Text="Show" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding ProfileShowChoices}" SelectedValuePath="Value" SelectedValue="{Binding ProfileShow}"
+                                  AutomationProperties.Name="Show profiles"
+                                  ToolTip="Switched on: every profile whose switch is on. Active right now: only those working at this moment (mapping on, and their program and controllers are there)." />
+                        <TextBlock Grid.Row="1" Text="Sort" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ProfileSortChoices}" SelectedValuePath="Value" SelectedValue="{Binding ProfileSort}"
+                                  Margin="0,4,0,0" AutomationProperties.Name="Sort profiles" ToolTip="By name, or by the date and time each profile was created" />
+                        <TextBlock Grid.Row="2" Text="Find" Style="{StaticResource Faint}" VerticalAlignment="Center" Margin="2,0,8,0" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ProfileFind, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,0"
+                                 AutomationProperties.Name="Find a profile by name" ToolTip="Show only profiles with this text in their name" />
+                    </Grid>
+                    <TextBlock x:Name="ProfileCountText" DockPanel.Dock="Top" Style="{StaticResource Faint}" Margin="4,0,0,4" Visibility="Collapsed" />
+                    <ui:ListView x:Name="ProfileList" ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedInList}"
                              HorizontalContentAlignment="Stretch" KeyDown="ProfileList_KeyDown"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                         <ui:ListView.ContextMenu>
@@ -267,6 +282,7 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Text="{Binding AppsSummary}" Style="{StaticResource Faint}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding CreatedText}" Style="{StaticResource Faint}" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Text="{Binding GamesSummary}" FontSize="11" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DockPanel>
@@ -328,6 +344,8 @@
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
@@ -412,12 +430,48 @@
                                       ToolTip="Real pads then keep their Xbox slots, because a virtual pad never takes a slot ahead of them." />
                             <Separator Grid.Row="11" Grid.ColumnSpan="3" Margin="0,14" Opacity="0.5" />
 
-                            <!-- Blocked and swapped keys -->
+                            <!-- Swap triggers (pedals) -->
                             <StackPanel Grid.Row="12" Grid.Column="0">
+                                <TextBlock Text="Swap triggers" FontWeight="SemiBold" />
+                                <TextBlock Text="For racing games with fixed Xbox controls (RT = gas, LT = brake) when the cabinet's pedals are the other way round." Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="12" Grid.Column="2">
+                                <CheckBox IsChecked="{Binding SwapTriggers}" Content="Swap left and right triggers (LT ↔ RT)"
+                                          ToolTip="While this profile is active, every virtual pad sends LT as RT and RT as LT (DualShock 4: L2 ↔ R2), also what other active profiles send to it. The bindings themselves don't change." />
+                                <Button HorizontalAlignment="Left" Content="Pass a real Xbox controller through ▾" Click="AddXboxPassThrough_Click" Margin="0,8,0,0"
+                                        ToolTip="For a game that reads a real Xbox controller itself: copies that controller onto a virtual pad, so the swap applies. Hide the real controller from the game with HidHide." />
+                            </StackPanel>
+                            <Separator Grid.Row="13" Grid.ColumnSpan="3" Margin="0,14" Opacity="0.5" />
+
+                            <!-- Hide devices from games (HidHide) -->
+                            <StackPanel Grid.Row="14" Grid.Column="0">
+                                <TextBlock Text="Hide from games" FontWeight="SemiBold" />
+                                <TextBlock Text="While this profile is on and mapping is on, games can't see these devices (HidHide driver); UCR-Next still reads them. For games that read your pedals directly instead of the virtual pad." Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Row="14" Grid.Column="2">
+                                <ItemsControl ItemsSource="{Binding HideDevices}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,4">
+                                                <ui:Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Dismiss16}"
+                                                           Click="RemoveHideDevice_Click" ToolTip="Remove (games see it again)" />
+                                                <TextBlock VerticalAlignment="Center" Text="{Binding}" ToolTip="{Binding DeviceId}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button HorizontalAlignment="Left" Content="Add connected device ▾" Click="AddHideDevice_Click"
+                                        ToolTip="Needs the HidHide driver. Close HidHide's own configuration program while UCR-Next changes it." />
+                                <TextBlock Text="{Binding DataContext.HidHideStatus, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <Separator Grid.Row="15" Grid.ColumnSpan="3" Margin="0,14" Opacity="0.5" />
+
+                            <!-- Blocked and swapped keys -->
+                            <StackPanel Grid.Row="16" Grid.Column="0">
                                 <TextBlock Text="Blocked keys" FontWeight="SemiBold" />
                                 <TextBlock Text="Keys games never get (or get as another key) while this profile is active — for emulators whose keys can't be changed." Style="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,3,0,0" />
                             </StackPanel>
-                            <StackPanel Grid.Row="12" Grid.Column="2">
+                            <StackPanel Grid.Row="16" Grid.Column="2">
                                 <TextBlock Text="{Binding BlockedKeysSummary}" TextWrapping="Wrap" Margin="0,0,0,6" />
                                 <Button HorizontalAlignment="Left" Content="Block or swap keys on a keyboard…" Click="Keyboard_Click" ToolTip="F5" />
                             </StackPanel>

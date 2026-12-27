@@ -73,6 +73,7 @@ public static class ProfileCopy
     {
         var c = DeepCopy(p);
         c.Id = Guid.NewGuid();
+        c.Created = DateTimeOffset.Now;
         c.Name = name;
         var map = new Dictionary<Guid, Guid>();
         foreach (var g in c.Groups) { var id = Guid.NewGuid(); map[g.Id] = id; g.Id = id; }

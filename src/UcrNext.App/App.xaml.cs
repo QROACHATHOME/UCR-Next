@@ -69,7 +69,8 @@ public partial class App : Application, IControlHost
         });
 
         var processor = new CommandProcessor(this);
-        _pipe = new CommandPipeServer(cmd => Dispatcher.Invoke(() => processor.Execute(cmd)));
+        var api = new AutomationApi(new AutomationHost(_vm, this), work => Dispatcher.Invoke(work));
+        _pipe = new CommandPipeServer(cmd => AutomationApi.IsApiCommand(cmd) ? api.Execute(cmd) : Dispatcher.Invoke(() => processor.Execute(cmd)));
 
         _startedInBackground = background;
         if (!noTray && (_services.Settings.ShowTrayIcon || background)) CreateTray();

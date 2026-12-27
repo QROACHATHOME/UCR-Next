@@ -45,7 +45,7 @@ public sealed class MappingEngine
     public const double WheelNotchesPerTick = 0.08;
     public const int WheelNotch = 120;
 
-    private sealed record CompiledProfile(Guid Id, string Name, string[] Apps, DeviceMatch[] Skip, Binding[] Bindings, bool RequireDevices, int[] BlockedKeys)
+    private sealed record CompiledProfile(Guid Id, string Name, string[] Apps, DeviceMatch[] Skip, Binding[] Bindings, bool RequireDevices, int[] BlockedKeys, bool SwapTriggers)
     {
         /// <summary>Named states (UCR filters) of this profile; set by SetState bindings.</summary>
         public Dictionary<string, bool> States { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -102,6 +102,7 @@ public sealed class MappingEngine
     private readonly HashSet<MouseButton> _wheelHeld = new();
     private double _wheelRem, _hwheelRem;
     private readonly Dictionary<int, PadState> _lastPads = new();
+    private bool _swapTriggers; // an active profile swaps LT and RT on every virtual pad
     private int _padsNeeded; // pads 0.._padsNeeded-1 are plugged in (keeps P1..P4 numbering stable)
     private readonly Dictionary<int, PadState> _lastDs4 = new();
     private int _ds4Needed;
@@ -200,7 +201,8 @@ public sealed class MappingEngine
                 p.SkipIfDevicesPresent.Select(m => new DeviceMatch { DeviceId = m.DeviceId, Name = m.Name }).ToArray(),
                 p.Bindings.Where(b => b.Enabled && b.IsComplete).Select(Clone).ToArray(),
                 p.RequireDevices,
-                p.BlockedKeys.Where(vk => vk is > 0 and < 256 && !NeverBlocked(vk)).Distinct().ToArray()))
+                p.BlockedKeys.Where(vk => vk is > 0 and < 256 && !NeverBlocked(vk)).Distinct().ToArray(),
+                p.SwapTriggers))
             .ToArray();
         lock (_gate)
         {
@@ -330,6 +332,11 @@ public sealed class MappingEngine
             ApplyKeys(keys);
             ApplyMouse(mouse, mx, my, px, py);
             ApplyWheel(wheelButtons, wheel, hwheel);
+            if (_swapTriggers)
+            {
+                foreach (var s in pads.Values) s.SwapTriggers();
+                foreach (var s in ds4.Values) s.SwapTriggers();
+            }
             ApplyPads(pads, _lastPads, _padsNeeded, false);
             ApplyPads(ds4, _lastDs4, _ds4Needed, true);
             ApplyVJoy(vjoy);
@@ -824,6 +831,7 @@ public sealed class MappingEngine
             return idx.Count == 0 ? 0 : idx.Max() + 1;
         }
         _padsNeeded = Needed(OutputTarget.Xbox360);
+        _swapTriggers = active.Any(p => p.SwapTriggers);
         _ds4Needed = Needed(OutputTarget.DualShock4);
         var blocks = _bindings.Where(b => b.Block && b.Input is not null).Select(b => b.Input!).ToHashSet();
         foreach (var p in active)

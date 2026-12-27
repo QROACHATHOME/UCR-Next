@@ -42,6 +42,7 @@ public sealed class CommandProcessor
         "  save                   save edits made in the window\n" +
         "  reload                 reload profiles from disk (drops unsaved edits)\n" +
         "  show | hide            show or hide the window\n" +
+        "  api <method> [...]     read and change every profile setting as JSON (for scripts; start with: api help)\n" +
         "  quit [--save|--discard]  exit UCR-Next (with unsaved edits, say what to do with them)\n" +
         "Profile names are case-insensitive; a unique prefix is enough. Quote names with spaces.";
 

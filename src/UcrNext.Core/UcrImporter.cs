@@ -794,10 +794,13 @@ public sealed class UcrImportResult
             if (existing.TryGetValue(p.Id, out var old))
             {
                 p.Enabled = old.Enabled;
+                p.Created = old.Created;
                 p.Applications = old.Applications;
                 p.Games = old.Games;
                 p.SkipIfDevicesPresent = old.SkipIfDevicesPresent;
                 p.RequireDevices = old.RequireDevices;
+                p.SwapTriggers = old.SwapTriggers;
+                p.HideDevices = old.HideDevices;
                 p.GameType = old.GameType;
                 p.ActivationSound = old.ActivationSound;
                 p.BlockedKeys = old.BlockedKeys;

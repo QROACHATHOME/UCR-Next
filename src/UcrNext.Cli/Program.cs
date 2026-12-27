@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Nodes;
 using UcrNext.Core;
 using UcrNext.Devices;
 
@@ -93,6 +94,26 @@ if (cmd == "import")
     }
 }
 
+if (cmd == "api")
+{
+    // ucrnext api <method> [Name=value ...] [{json}] [@file.json] [-]     (- = JSON from standard input)
+    string request;
+    try { request = ApiRequest(args.Skip(1).ToList()); }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or ArgumentException)
+    {
+        Console.Error.WriteLine("error: " + ex.Message);
+        return 2;
+    }
+    var answer = CommandPipe.Send(request);
+    if (answer is null)
+    {
+        Console.Error.WriteLine("UCR-Next is not running. Start it with: ucrnext launch --background");
+        return 1;
+    }
+    Console.WriteLine(answer);
+    return JsonNode.Parse(answer)?["ok"]?.GetValue<bool>() == true ? 0 : 1;
+}
+
 var reply = CommandPipe.Send(string.Join(" ", args.Select(CommandLine.Quote)), cmd == "import" ? 30000 : 2000);
 if (reply is null)
 {
@@ -101,6 +122,37 @@ if (reply is null)
 }
 Console.WriteLine(reply);
 return reply.StartsWith("error:", StringComparison.Ordinal) ? 1 : 0;
+
+static string ApiRequest(List<string> args)
+{
+    if (args.Count == 0) return "api help";
+    var all = new JsonObject();
+    void AddAll(string json)
+    {
+        if (JsonNode.Parse(json) is not JsonObject o) throw new ArgumentException("a JSON object is expected");
+        foreach (var (key, value) in o) all[key] = value?.DeepClone();
+    }
+    foreach (var a in args.Skip(1))
+    {
+        int eq = a.IndexOf('=');
+        if (a == "-") AddAll(Console.In.ReadToEnd());
+        else if (a.StartsWith('@')) AddAll(File.ReadAllText(a[1..]));
+        else if (a.TrimStart().StartsWith('{')) AddAll(a);
+        else if (eq > 0) all[a[..eq]] = Value(a[(eq + 1)..]);
+        else throw new ArgumentException($"\"{a}\": use Name=value, {{json}}, @file or -");
+    }
+    return $"api {args[0]} {all.ToJsonString()}";
+
+    // Name=@file: the file's JSON, or its text when it isn't JSON. Name=[..] or {..}: JSON. Anything else: text.
+    static JsonNode? Value(string text)
+    {
+        bool file = text.StartsWith('@');
+        if (file) text = File.ReadAllText(text[1..]);
+        if (text.TrimStart() is not ['{' or '[', ..]) return text;
+        try { return JsonNode.Parse(text); }
+        catch (System.Text.Json.JsonException) when (file) { return text; }
+    }
+}
 
 static string Describe(Autostart.Mode m) => m switch
 {
