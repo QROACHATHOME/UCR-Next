@@ -12,9 +12,10 @@ const string Usage =
     "Local commands (work without a running instance):\n" +
     "  launch [--silent] [--start]        start UCR-Next if it is not running\n" +
     "        --silent (or --background) = straight to the tray, no window\n" +
-    "  autostart [status|off|logon|elevated]\n" +
+    "  autostart [status|off|logon|elevated] [--program ucr|ucr-next]\n" +
     "        logon    = start hidden at Windows logon\n" +
-    "        elevated = same, as administrator (via Task Scheduler; shows a UAC prompt)\n";
+    "        elevated = same, as administrator (via Task Scheduler; shows a UAC prompt)\n" +
+    "        --program = start UCR.exe or UCR-Next.exe (the same app; for scripts that look for UCR.exe)\n";
 
 if (args.Length == 0 || args[0] is "help" or "-h" or "--help" or "/?")
 {
@@ -63,7 +64,13 @@ if (cmd == "autostart")
         _ => null,
     };
     if (mode is null) { Console.Error.WriteLine(Usage); return 2; }
-    var err = Autostart.Set(mode.Value);
+    string? program = null;
+    if (args.Length > 2)
+    {
+        program = args.Length == 4 && args[2] == "--program" ? StartProgram.Parse(args[3]) : null;
+        if (program is null) { Console.Error.WriteLine(Usage); return 2; }
+    }
+    var err = Autostart.Set(mode.Value, program);
     if (err is not null) { Console.Error.WriteLine("error: " + err); return 1; }
     Console.WriteLine("Autostart: " + Describe(Autostart.Current()));
     return 0;
@@ -156,7 +163,7 @@ static string ApiRequest(List<string> args)
 
 static string Describe(Autostart.Mode m) => m switch
 {
-    Autostart.Mode.Logon => "on — starts hidden at logon (Run key)",
-    Autostart.Mode.Elevated => "on — starts hidden at logon as administrator (Task Scheduler)",
+    Autostart.Mode.Logon => $"on — {Autostart.CurrentProgram()} starts hidden at logon (Run key)",
+    Autostart.Mode.Elevated => $"on — {Autostart.CurrentProgram()} starts hidden at logon as administrator (Task Scheduler)",
     _ => "off",
 };

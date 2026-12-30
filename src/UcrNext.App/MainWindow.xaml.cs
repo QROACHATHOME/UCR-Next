@@ -326,6 +326,8 @@ public partial class MainWindow : Window
     private void AutostartOff_Click(object sender, RoutedEventArgs e) => _vm.SetAutostart(Autostart.Mode.Off);
     private void AutostartLogon_Click(object sender, RoutedEventArgs e) => _vm.SetAutostart(Autostart.Mode.Logon);
     private void AutostartElevated_Click(object sender, RoutedEventArgs e) => _vm.SetAutostart(Autostart.Mode.Elevated);
+    private void AutostartUcrNext_Click(object sender, RoutedEventArgs e) => _vm.SetAutostart(Autostart.Current(), StartProgram.UcrNext);
+    private void AutostartUcr_Click(object sender, RoutedEventArgs e) => _vm.SetAutostart(Autostart.Current(), StartProgram.Ucr);
 
     private void ThemeSystem_Click(object sender, RoutedEventArgs e) => _vm.Theme = "System";
     private void ThemeLight_Click(object sender, RoutedEventArgs e) => _vm.Theme = "Light";
@@ -334,7 +336,7 @@ public partial class MainWindow : Window
     private void CliHelp_Click(object sender, RoutedEventArgs e) =>
         MessageBox.Show(this,
             "ucrnext.exe (next to UCR-Next.exe) controls the running app:\n\n" + CommandProcessor.Help +
-            "\n\nAlso: ucrnext launch [--silent] [--start]   (--silent: straight to the tray)\n      ucrnext autostart [status|off|logon|elevated]" +
+            "\n\nAlso: ucrnext launch [--silent] [--start]   (--silent: straight to the tray)\n      ucrnext autostart [status|off|logon|elevated] [--program ucr|ucr-next]" +
             "\n\nUCR-Next.exe --silent starts it in the tray without showing the window.",
             "UCR-Next command line");
 

@@ -30,6 +30,9 @@ public sealed class AppServices : IDisposable
     /// </summary>
     public Autostart.Mode AutostartMode { get; set; } = Autostart.Current();
 
+    /// <summary>The program that starts with Windows, "UCR-Next.exe" or "UCR.exe". Cached for the same reason.</summary>
+    public string AutostartProgram { get; set; } = Autostart.CurrentProgram();
+
     /// <summary>Must be constructed on the UI thread (the keyboard/mouse hooks need its message loop).</summary>
     public AppServices(string? profileDirectory, string settingsPath)
     {
@@ -94,7 +97,7 @@ public sealed class AppServices : IDisposable
         var (physical, injected) = Hooks.KeyEvents;
         yield return $"Keyboard/mouse hooks: {(Hooks.IsInstalled ? "installed" : "NOT installed")}, " +
                      $"key events: {physical} from keyboards, {injected} from software (ignored)";
-        yield return "Autostart: " + AutostartMode;
+        yield return "Autostart: " + AutostartMode + (AutostartMode == Autostart.Mode.Off ? "" : $" ({AutostartProgram})");
         yield return "Profiles folder: " + Store.Directory;
     }
 
