@@ -22,7 +22,7 @@ public static class UcrCompat
         }
     }
 
-    /// <summary>The value of UCR's profile option, or null if the arguments don't contain one.</summary>
+    /// <summary>The value of UCR's profile option, "" if the option has no value, or null if the arguments don't contain the option.</summary>
     public static string? ProfileArgument(IReadOnlyList<string> args)
     {
         string? found = null;
@@ -35,7 +35,7 @@ public static class UcrCompat
             string name = sep >= 0 ? body[..sep] : body;
             if (!name.Equals("p", StringComparison.OrdinalIgnoreCase) && !name.Equals("profile", StringComparison.OrdinalIgnoreCase)) continue;
             if (sep >= 0) found = body[(sep + 1)..];
-            else if (i + 1 < args.Count) found = args[++i];
+            else found = i + 1 < args.Count ? args[++i] : ""; // no name (e.g. an empty script variable): still a profile call
         }
         return found?.Trim().Trim('"');
     }

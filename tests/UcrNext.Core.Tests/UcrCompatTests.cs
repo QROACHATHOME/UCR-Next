@@ -10,6 +10,8 @@ public class UcrCompatTests
     [InlineData(new[] { "--profile=Racing" }, "Racing")]
     [InlineData(new[] { "-p:Racing" }, "Racing")]
     [InlineData(new[] { "-PROFILE", "Daytona USA" }, "Daytona USA")]
+    [InlineData(new[] { "-p" }, "")]
+    [InlineData(new[] { "-p", "X360test" }, "X360test")]
     [InlineData(new[] { "--start" }, null)]
     [InlineData(new[] { "--profiles", "C:\\dir" }, null)]
     [InlineData(new string[0], null)]

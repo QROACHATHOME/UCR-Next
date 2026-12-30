@@ -55,7 +55,7 @@ public partial class App : Application, IControlHost
                 return;
             }
             if (start) CommandPipe.Send("start");
-            if (!background) CommandPipe.Send("show");
+            else if (!background) CommandPipe.Send("show"); // --start only turns mapping on: no window over the game
             Shutdown();
             return;
         }
