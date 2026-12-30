@@ -75,7 +75,8 @@ the drivers you need (see Requirements):
 - **`UCR-Next-<version>-setup.exe`** (recommended): installs into `C:\Program Files\UCR-Next` with a
   Start-menu shortcut and an uninstaller. The program folder holds only about 25 files; if the
   Microsoft .NET 8 Desktop Runtime isn't installed yet, Setup installs it (it's bundled, no internet
-  needed). Optional: desktop shortcut, start with Windows. Running Setup again upgrades in place and
+  needed). Optional: desktop shortcut, start with Windows (as `UCR-Next.exe` or as `UCR.exe`, see
+  [below](#running-in-the-background--with-windows)). Running Setup again upgrades in place and
   closes a running UCR-Next first. Uninstalling also removes the start-with-Windows entry; your
   profiles and settings in `%APPDATA%\UCR-Next` are kept.
 - **`UCR-Next-<version>-win-x64.zip`** (portable): unzip anywhere and run `UCR-Next.exe` — no .NET
@@ -304,7 +305,7 @@ ucrnext api <method> [...]     read and change everything as JSON, for scripts (
 ucrnext quit [--save|--discard]  exit UCR-Next (with unsaved edits it refuses unless told what to do with them)
 
 ucrnext launch [--silent] [--start]               start UCR-Next if it is not running (--silent: tray only)
-ucrnext autostart [status|off|logon|elevated]     start with Windows
+ucrnext autostart [status|off|logon|elevated] [--program ucr|ucr-next]   start with Windows
 ```
 
 Exit code 0 = OK, 1 = error or UCR-Next not running, 2 = usage error. Handy for scripts,
@@ -668,11 +669,18 @@ live in `%APPDATA%\UCR-Next`, not in the program folder, so both stay as they we
 
 *Settings → Start with Windows (hidden)*, or `ucrnext autostart …`:
 
-- **At logon**: adds `UCR-Next.exe --background --start` to your user's Run key. No admin needed.
+- **At logon**: adds `UCR-Next.exe --background --start` (or `UCR.exe`, see below) to your user's Run key. No admin needed.
 - **At logon, as administrator**: creates a Task Scheduler task (logon trigger, highest privileges,
   no time limit, runs on battery). One UAC prompt. Choose this if your games run as administrator —
   Windows does not let a normal program send input to an elevated one. When it runs elevated,
   run `ucrnext` from an elevated prompt as well.
+
+**`UCR-Next.exe` or `UCR.exe`?** They are the same app; only the name of the running program differs.
+Choose `UCR.exe` if a script or frontend checks whether `UCR.exe` is running and would otherwise start it
+again. Closing or killing `UCR.exe` then closes UCR-Next too. You choose in Setup when you tick *Start
+UCR-Next in the background when I log on*, in the same Settings menu, or with
+`ucrnext autostart logon --program ucr`. It applies from the next logon. Setup shows what is set now, and
+running it again keeps *as administrator*.
 
 **Why not a Windows service?** Services run in an isolated session (session 0) that has no access to
 your keyboard, mouse, or desktop, so a service can neither read your physical input nor send

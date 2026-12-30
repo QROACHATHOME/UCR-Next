@@ -71,6 +71,11 @@
                     <MenuItem Header="At logon" IsCheckable="True" IsChecked="{Binding AutostartLogon, Mode=OneWay}" Click="AutostartLogon_Click" />
                     <MenuItem Header="At logon, as administrator (for games running as admin)" IsCheckable="True"
                               IsChecked="{Binding AutostartElevated, Mode=OneWay}" Click="AutostartElevated_Click" />
+                    <Separator />
+                    <MenuItem Header="Start UCR-Next.exe" IsCheckable="True" IsChecked="{Binding AutostartUcrNext, Mode=OneWay}" Click="AutostartUcrNext_Click" />
+                    <MenuItem Header="Start UCR.exe (for scripts that look for UCR.exe)" IsCheckable="True"
+                              IsChecked="{Binding AutostartUcr, Mode=OneWay}" Click="AutostartUcr_Click"
+                              ToolTip="The same app under the original UCR's name. Closing or killing UCR.exe then closes UCR-Next." />
                 </MenuItem>
                 <MenuItem Header="Tray icon">
                     <MenuItem Header="Show tray icon" IsCheckable="True" IsChecked="{Binding ShowTrayIcon}" Click="TraySetting_Click" />

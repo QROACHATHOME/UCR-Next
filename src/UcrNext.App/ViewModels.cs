@@ -1478,12 +1478,18 @@ public sealed class MainViewModel : Observable
     public bool AutostartLogon => _autostart == Autostart.Mode.Logon;
     public bool AutostartElevated => _autostart == Autostart.Mode.Elevated;
 
-    public void SetAutostart(Autostart.Mode mode)
+    public bool AutostartUcrNext => _s.AutostartProgram == StartProgram.UcrNext;
+    public bool AutostartUcr => _s.AutostartProgram == StartProgram.Ucr;
+
+    /// <summary>Changes how UCR-Next starts with Windows, and which program (null: as it was).</summary>
+    public void SetAutostart(Autostart.Mode mode, string? program = null)
     {
-        var err = Autostart.Set(mode);
+        var err = Autostart.Set(mode, program);
+        _s.AutostartProgram = Autostart.CurrentProgram();
         _autostart = _s.AutostartMode = Autostart.Current();
         Raise(nameof(AutostartOff)); Raise(nameof(AutostartLogon)); Raise(nameof(AutostartElevated));
-        Status = err is null ? $"Start with Windows: {_autostart}" : "Start with Windows: " + err;
+        Raise(nameof(AutostartUcrNext)); Raise(nameof(AutostartUcr));
+        Status = err is null ? $"Start with Windows: {_autostart} ({_s.AutostartProgram})" : "Start with Windows: " + err;
     }
 
     // ---- Profiles ----
